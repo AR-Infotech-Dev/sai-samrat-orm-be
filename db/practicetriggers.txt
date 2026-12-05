@@ -1,0 +1,440 @@
+DROP TRIGGER IF EXISTS trg_tasks_after_insert;
+
+DELIMITER $$
+
+CREATE TRIGGER `trg_tasks_after_insert`
+AFTER INSERT ON `ab_tasks`
+FOR EACH ROW
+BEGIN
+
+    DECLARE v_assignee_name VARCHAR(255) DEFAULT '';
+
+    INSERT INTO ab_tasks_history
+    (
+        task_id,
+        action_type,
+        field_name, 
+        old_value,
+        new_value,
+        comment,
+        changed_by,
+        created_date
+    )
+    VALUES
+    (
+        NEW.task_id,
+        'created',
+        'task',
+        NULL,
+        NEW.task_status,
+        CONCAT(' created: ', NEW.title),
+        NEW.created_by,
+        NOW()
+    );
+
+    IF NEW.assignee IS NOT NULL
+       AND NEW.assignee <> ''
+       AND NEW.assignee <> NEW.created_by
+    THEN
+
+        SELECT IFNULL(name, '')
+        INTO v_assignee_name
+        FROM ab_admin
+        WHERE adminID = NEW.assignee
+        LIMIT 1;
+
+        INSERT INTO ab_tasks_history
+        (
+            task_id,
+            action_type,
+            field_name,
+            old_value,
+            new_value,
+            comment,
+            changed_by,
+            created_date
+        )
+        VALUES
+        (
+            NEW.task_id,
+            'assigned',
+            'assignee',
+            NULL,
+            NEW.assignee,
+            CONCAT('Task assigned to ', v_assignee_name),
+            NEW.created_by,
+            NOW()
+        );
+
+    END IF;
+
+END$$
+
+DELIMITER ;
+
+-- **************************************************************************
+
+DROP TRIGGER IF EXISTS ab_task_notifications_after_insert;
+
+DELIMITER $$
+
+CREATE TRIGGER ab_task_notifications_after_insert
+AFTER INSERT ON ab_tasks
+FOR EACH ROW
+BEGIN
+
+    DECLARE v_created_by VARCHAR(250);
+
+    SELECT name
+    INTO v_created_by
+    FROM ab_admin
+    WHERE adminID = NEW.created_by
+    LIMIT 1;
+
+    IF NEW.assignee IS NOT NULL
+       AND NEW.assignee <> ''
+       AND NEW.assignee <> NEW.created_by
+    THEN
+
+        INSERT INTO ab_task_notifications (
+            user_id,
+            sender_id,
+            title,
+            message,
+            notification_type,
+            module_name,
+            reference_id,
+            created_date
+        )
+        VALUES (
+            NEW.assignee,
+            NEW.created_by,
+            'New Task Assigned',
+            CONCAT(
+                'Task # ',
+                NEW.task_no,
+                ' has been assigned to you by ',
+                v_created_by
+            ),
+            'task_assigned',
+            'task',
+            NEW.task_id,
+            NOW()
+        );
+
+    END IF;
+
+END$$
+
+DELIMITER ;
+
+********************************************************************************
+
+DROP TRIGGER IF EXISTS ab_tasks_AFTER_UPDATE;
+
+DELIMITER $$
+
+CREATE TRIGGER ab_tasks_AFTER_UPDATE
+AFTER UPDATE ON ab_tasks
+FOR EACH ROW
+BEGIN
+
+    IF NOT (OLD.task_status <=> NEW.task_status) THEN
+
+        INSERT INTO ab_task_history (
+            task_id,
+            action_type,
+            field_name,
+            old_value,
+            new_value,
+            comment,
+            changed_by
+        )
+        VALUES (
+            NEW.task_id,
+            'updated',
+            'task_status',
+            OLD.task_status,
+            NEW.task_status,
+            NEW.reason,
+            NEW.modified_by
+        );
+
+    END IF;
+
+    IF NOT (OLD.assignee <=> NEW.assignee) THEN
+
+        INSERT INTO ab_task_history (
+            task_id,
+            action_type,
+            field_name,
+            old_value,
+            new_value,
+            comment,
+            changed_by
+        )
+        VALUES (
+            NEW.task_id,
+            'reassigned',
+            'assignee',
+            OLD.assignee,
+            NEW.assignee,
+            NEW.reason,
+            NEW.modified_by
+        );
+
+    END IF;
+
+    IF NOT (OLD.task_priority <=> NEW.task_priority) THEN
+
+        INSERT INTO ab_task_history (
+            task_id,
+            action_type,
+            field_name,
+            old_value,
+            new_value,
+            changed_by
+        )
+        VALUES (
+            NEW.task_id,
+            'updated',
+            'task_priority',
+            OLD.task_priority,
+            NEW.task_priority,
+            NEW.modified_by
+        );
+
+    END IF;
+
+    IF NOT (OLD.description <=> NEW.description) THEN
+
+        INSERT INTO ab_task_history (
+            task_id,
+            action_type,
+            field_name,
+            old_value,
+            new_value,
+            comment,
+            changed_by
+        )
+        VALUES (
+            NEW.task_id,
+            'updated',
+            'description',
+            OLD.description,
+            NEW.description,
+            'Description updated',
+            NEW.modified_by
+        );
+
+    END IF;
+
+END$$
+
+DELIMITER ;
+
+******************************************************************************
+
+DROP TRIGGER IF EXISTS trg_ab_tasks_after_update;
+
+DELIMITER $$
+
+CREATE TRIGGER trg_ab_tasks_after_update
+AFTER UPDATE ON ab_tasks
+FOR EACH ROW
+BEGIN
+
+    DECLARE v_status_name VARCHAR(255) DEFAULT '';
+    DECLARE v_created_by VARCHAR(250) DEFAULT '';
+    DECLARE v_modified_by VARCHAR(250) DEFAULT '';
+    DECLARE v_assignee VARCHAR(250) DEFAULT '';
+
+    SELECT IFNULL(categoryName, '')
+    INTO v_status_name
+    FROM ab_categories
+    WHERE category_id = NEW.task_status
+    LIMIT 1;
+
+    SELECT IFNULL(name, '')
+    INTO v_created_by
+    FROM ab_admin
+    WHERE adminID = NEW.created_by
+    LIMIT 1;
+
+    SELECT IFNULL(name, '')
+    INTO v_modified_by
+    FROM ab_admin
+    WHERE adminID = NEW.modified_by
+    LIMIT 1;
+
+    SELECT IFNULL(name, '')
+    INTO v_assignee
+    FROM ab_admin
+    WHERE adminID = NEW.assignee
+    LIMIT 1;
+
+    IF NEW.assignee IS NOT NULL
+       AND NEW.assignee <> ''
+       AND (OLD.assignee IS NULL OR OLD.assignee <> NEW.assignee)
+       AND NEW.assignee <> NEW.created_by
+    THEN
+
+        INSERT INTO ab_notifications
+        (
+            user_id,
+            title,
+            message,
+            module_name,
+            reference_id,
+            is_read,
+            created_date
+        )
+        VALUES
+        (
+            NEW.assignee,
+            'New Task Assigned',
+            CONCAT(
+                'Task #', NEW.task_no,
+                ' has been assigned to you by ',
+                v_modified_by
+            ),
+            'task',
+            NEW.task_id,
+            'n',
+            NOW()
+        );
+
+    END IF;
+
+    IF NEW.assignee IS NOT NULL
+       AND NEW.assignee <> ''
+       AND (OLD.assignee IS NULL OR OLD.assignee <> NEW.assignee)
+       AND NEW.assignee <> NEW.created_by
+    THEN
+
+        INSERT INTO ab_notifications
+        (
+            user_id,
+            title,
+            message,
+            module_name,
+            reference_id,
+            is_read,
+            created_date
+        )
+        VALUES
+        (
+            NEW.created_by,
+            'New Task Assigned',
+            CONCAT(
+                'Task #', NEW.task_no,
+                ' has been assigned to ',
+                v_assignee
+            ),
+            'task',
+            NEW.task_id,
+            'n',
+            NOW()
+        );
+
+    END IF;
+
+    IF NOT (OLD.task_status <=> NEW.task_status) THEN
+
+        IF UPPER(v_status_name) = 'CLOSED' THEN
+
+            INSERT INTO ab_notifications
+            (
+                user_id,
+                title,
+                message,
+                module_name,
+                reference_id,
+                is_read,
+                created_date
+            )
+            VALUES
+            (
+                NEW.created_by,
+                'Task Closed',
+                CONCAT(
+                    'Your task #', NEW.task_no,
+                    ' has been closed by ',
+                    v_modified_by
+                ),
+                'task',
+                NEW.task_id,
+                'n',
+                NOW()
+            );
+
+        END IF;
+
+        IF UPPER(v_status_name) != 'CLOSED' THEN
+
+            INSERT INTO ab_notifications
+            (
+                user_id,
+                title,
+                message,
+                module_name,
+                reference_id,
+                is_read,
+                created_date
+            )
+            VALUES
+            (
+                NEW.created_by,
+                'Task Status Changed',
+                CONCAT(
+                    'Your task #', NEW.task_no,
+                    ' status has been changed by ',
+                    v_modified_by,
+                    ' to ',
+                    v_status_name,
+                    '.'
+                ),
+                'task',
+                NEW.task_id,
+                'n',
+                NOW()
+            );
+
+        END IF;
+
+    END IF;
+
+    IF NOT (OLD.due_date <=> NEW.due_date) THEN
+
+        INSERT INTO ab_notifications
+        (
+            user_id,
+            title,
+            message,
+            module_name,
+            reference_id,
+            is_read,
+            created_date
+        )
+        VALUES
+        (
+            NEW.created_by,
+            'Task Due Date Updated',
+            CONCAT(
+                'Due date for task #', NEW.task_no,
+                ' changed to ',
+                DATE_FORMAT(NEW.due_date, '%d %M %Y'),
+                ' by ',
+                v_modified_by
+            ),
+            'task',
+            NEW.task_id,
+            'n',
+            NOW()
+        );
+
+    END IF;
+
+END$$
+
+DELIMITER ;
