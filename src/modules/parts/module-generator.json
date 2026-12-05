@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "moduleName": "Manufacturing Parts",
+  "title": "Manufacturing Parts",
+  "slug": "parts",
+  "route": "/parts",
+  "api": "/parts",
+  "tablePrefix": "ab_",
+  "sql": "CREATE TABLE `ab_manufacturing_parts` (  `part_id` int NOT NULL AUTO_INCREMENT,  `company_id` int NOT NULL,  `part_code` varchar(100) NOT NULL,  `part_name` varchar(150) NOT NULL,  `product_type` varchar(100) NOT NULL,  `physical_specifications` text NOT NULL,  `standard_weight` decimal(15,6) NOT NULL,  `weight_unit` enum('g','kg') NOT NULL,  `quantity_unit` varchar(30) NOT NULL,  `remarks` text,  `created_by` int DEFAULT NULL,  `created_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,  `modified_by` int DEFAULT NULL,  `modified_date` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,  `status` enum('active','inactive','delete') NOT NULL DEFAULT 'active',  PRIMARY KEY (`part_id`),  UNIQUE KEY `uk_ab_manufacturing_parts_company_code` (`company_id`,`part_code`),  KEY `idx_ab_manufacturing_parts_company_status` (`company_id`,`status`),  CONSTRAINT `chk_ab_manufacturing_parts_weight` CHECK ((`standard_weight` > 0))) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;"
+}

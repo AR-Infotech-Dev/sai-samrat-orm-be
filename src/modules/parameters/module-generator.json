@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "moduleName": "Parameters",
+  "title": "Parameters",
+  "slug": "parameters",
+  "route": "/parameters",
+  "api": "/parameters",
+  "tablePrefix": "ab_",
+  "sql": "CREATE TABLE IF NOT EXISTS ab_manufacturing_parameters (    parameter_id INT NOT NULL AUTO_INCREMENT,    company_id INT DEFAULT NULL,    parameter_name VARCHAR(150) NOT NULL,    input_type ENUM('number', 'ok_not_ok') NOT NULL,    unit VARCHAR(30) DEFAULT NULL,    description TEXT DEFAULT NULL,    created_by INT DEFAULT NULL,    created_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,    modified_by INT DEFAULT NULL,    modified_date DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,    status ENUM('active', 'inactive', 'delete') NOT NULL DEFAULT 'active',    PRIMARY KEY (parameter_id),    KEY idx_ab_parameters_company_status (company_id , status))  ENGINE=INNODB DEFAULT CHARSET=UTF8MB4 COLLATE = UTF8MB4_0900_AI_CI;"
+}

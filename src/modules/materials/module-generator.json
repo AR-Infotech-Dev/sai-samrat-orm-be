@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "moduleName": "Material",
+  "title": "Material",
+  "slug": "materials",
+  "route": "/materials",
+  "api": "/materials",
+  "tablePrefix": "ab_",
+  "sql": "CREATE TABLE `ab_materials` (  `material_id` int NOT NULL AUTO_INCREMENT,  `company_id` int NOT NULL,  `material_code` varchar(50) NOT NULL,  `material_name` varchar(150) NOT NULL,  `alloy_type` varchar(100) DEFAULT NULL,  `composition` varchar(255) DEFAULT NULL,  `colour_code` varchar(50) DEFAULT NULL,  `unit` varchar(30) NOT NULL,  `remarks` text,  `created_by` int DEFAULT NULL,  `created_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,  `modified_by` int DEFAULT NULL,  `modified_date` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,  `status` enum('active','inactive','delete') NOT NULL DEFAULT 'active',  PRIMARY KEY (`material_id`),  UNIQUE KEY `uk_ab_materials_company_code` (`company_id`,`material_code`),  KEY `idx_ab_materials_company_status` (`company_id`,`status`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;"
+}
