@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "moduleName": "Machines",
+  "title": "Machine",
+  "slug": "machines",
+  "route": "/machines",
+  "api": "/machines",
+  "tablePrefix": "ab_",
+  "sql": "CREATE TABLE `ab_machines` (  `machine_id` int NOT NULL AUTO_INCREMENT,  `company_id` int NOT NULL,  `department_id` int NOT NULL,  `machine_code` varchar(50) NOT NULL,  `machine_name` varchar(150) NOT NULL,  `production_capacity` decimal(15,2) NOT NULL,  `capacity_unit` varchar(30) NOT NULL,  `capacity_basis_hours` decimal(6,2) NOT NULL,  `machine_status` enum('working','maintenance') NOT NULL DEFAULT 'working',  `remarks` text,  `created_by` int DEFAULT NULL,  `created_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,  `modified_by` int DEFAULT NULL,  `modified_date` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,  `status` enum('active','inactive','delete') NOT NULL DEFAULT 'active',  PRIMARY KEY (`machine_id`),  UNIQUE KEY `uk_ab_machines_company_code` (`company_id`,`machine_code`),  KEY `idx_ab_machines_company_department_status` (`company_id`,`department_id`,`status`),  KEY `idx_ab_machines_department` (`department_id`),  CONSTRAINT `fk_ab_machines_department` FOREIGN KEY (`department_id`) REFERENCES `ab_departments` (`department_id`) ON DELETE RESTRICT ON UPDATE RESTRICT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;"
+}

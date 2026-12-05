@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "moduleName": "Department",
+  "title": "Department",
+  "slug": "departments",
+  "route": "/departments",
+  "api": "/departments",
+  "tablePrefix": "ab_",
+  "sql": "CREATE TABLE IF NOT EXISTS ab_departments (\ndepartment_id INT NOT NULL AUTO_INCREMENT,\ncompany_id INT NOT NULL,\ndepartment_code VARCHAR(50) NOT NULL,\ndepartment_name VARCHAR(150) NOT NULL,\ndescription TEXT DEFAULT NULL,\ncreated_by INT DEFAULT NULL,\ncreated_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\nmodified_by INT DEFAULT NULL,\nmodified_date DATETIME DEFAULT CURRENT_TIMESTAMP\nON UPDATE CURRENT_TIMESTAMP,\nstatus ENUM('active', 'inactive', 'delete')\nNOT NULL DEFAULT 'active',\nPRIMARY KEY (department_id),\nUNIQUE KEY uk_ab_departments_company_code (\ncompany_id, department_code\n),\nKEY idx_ab_departments_company_status (\ncompany_id, status\n)\n) ENGINE=InnoDB\nDEFAULT CHARSET=utf8mb4\nCOLLATE=utf8mb4_0900_ai_ci;"
+}

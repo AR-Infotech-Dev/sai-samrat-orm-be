@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "moduleName": "Shift",
+  "title": "Shift",
+  "slug": "shifts",
+  "route": "/shifts",
+  "api": "/shifts",
+  "tablePrefix": "ab_",
+  "sql": "CREATE TABLE `ab_shifts` (  `shift_id` int NOT NULL AUTO_INCREMENT,  `company_id` int NOT NULL,  `shift_code` varchar(50) NOT NULL,  `shift_name` varchar(100) NOT NULL,  `start_time` time NOT NULL,  `end_time` time NOT NULL,  `duration_minutes` smallint unsigned GENERATED ALWAYS AS (((((time_to_sec(`end_time`) - time_to_sec(`start_time`)) + 86400) % 86400) DIV 60)) STORED,  `remarks` text,  `created_by` int DEFAULT NULL,  `created_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,  `modified_by` int DEFAULT NULL,  `modified_date` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,  `status` enum('active','inactive','delete') NOT NULL DEFAULT 'active',  PRIMARY KEY (`shift_id`),  UNIQUE KEY `uk_ab_shifts_company_code` (`company_id`,`shift_code`),  KEY `idx_ab_shifts_company_status` (`company_id`,`status`),  CONSTRAINT `chk_ab_shifts_times` CHECK (((`start_time` >= _utf8mb4'00:00:00') and (`start_time` < _utf8mb4'24:00:00') and (`end_time` >= _utf8mb4'00:00:00') and (`end_time` < _utf8mb4'24:00:00') and (`start_time` <> `end_time`)))) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;"
+}
