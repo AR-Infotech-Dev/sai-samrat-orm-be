@@ -1,0 +1,129 @@
+DROP TRIGGER IF EXISTS `sai_samrat_orm`.`ab_tasks_AFTER_INSERT`;
+
+DELIMITER $$
+USE `sai_samrat_orm`$$
+CREATE DEFINER = CURRENT_USER TRIGGER `sai_samrat_orm`.`ab_tasks_AFTER_INSERT` AFTER INSERT ON `ab_tasks` FOR EACH ROW
+BEGIN
+	DECLARE v_assignee_name VARCHAR(255) DEFAULT '';
+
+    INSERT INTO ab_tasks_history
+    (
+        task_id,
+        action_type,
+        field_name, 
+        old_value,
+        new_value,
+        comment,
+        changed_by,
+        created_date
+    )
+    VALUES
+    (
+        NEW.task_id,
+        'created',
+        'task',
+        NULL,
+        NEW.task_status,
+        CONCAT(' created: ', NEW.title),
+        NEW.created_by,
+        NOW()
+    );
+
+    IF NEW.assignee IS NOT NULL
+       AND NEW.assignee <> ''
+       AND NEW.assignee <> NEW.created_by
+    THEN
+
+        SELECT IFNULL(name, '')
+        INTO v_assignee_name
+        FROM ab_admin
+        WHERE adminID = NEW.assignee
+        LIMIT 1;
+
+        INSERT INTO ab_tasks_history
+        (
+            task_id,
+            action_type,
+            field_name,
+            old_value,
+            new_value,
+            comment,
+            changed_by,
+            created_date
+        )
+        VALUES
+        (
+            NEW.task_id,
+            'assigned',
+            'assignee',
+            NULL,
+            NEW.assignee,
+            CONCAT('Task assigned to ', v_assignee_name),
+            NEW.created_by,
+            NOW()
+        );
+
+    END IF;
+END$$
+DELIMITER ;
+
+******************************************************************************
+
+DROP TRIGGER IF EXISTS `sai_samrat_orm`.`ab_tasks_AFTER_INSERT`;
+
+DELIMITER $$
+USE `sai_samrat_orm`$$
+CREATE DEFINER = CURRENT_USER TRIGGER `sai_samrat_orm`.`ab_tasks_AFTER_INSERT` AFTER INSERT ON `ab_tasks` FOR EACH ROW PRECEDES `ab_tasks_AFTER_INSERT_1`
+$$
+DELIMITER ;
+DROP TRIGGER IF EXISTS `sai_samrat_orm`.`ab_tasks_AFTER_INSERT_1`;
+
+DELIMITER $$
+USE `sai_samrat_orm`$$
+CREATE DEFINER = CURRENT_USER TRIGGER `sai_samrat_orm`.`ab_tasks_AFTER_INSERT_1` AFTER INSERT ON `ab_tasks` FOR EACH ROW
+BEGIN
+	DECLARE v_created_by VARCHAR(250);
+
+    SELECT name
+    INTO v_created_by
+    FROM ab_admin
+    WHERE adminID = NEW.created_by
+    LIMIT 1;
+
+    IF NEW.assignee IS NOT NULL
+       AND NEW.assignee <> ''
+       AND NEW.assignee <> NEW.created_by
+    THEN
+
+        INSERT INTO ab_task_notifications (
+            user_id,
+            sender_id,
+            title,
+            message,
+            notification_type,
+            module_name,
+            reference_id,
+            created_date
+        )
+        VALUES (
+            NEW.assignee,
+            NEW.created_by,
+            'New Task Assigned',
+            CONCAT(
+                'Task # ',
+                NEW.task_no,
+                ' has been assigned to you by ',
+                v_created_by
+            ),
+            'task_assigned',
+            'task',
+            NEW.task_id,
+            NOW()
+        );
+
+    END IF;
+END$$
+DELIMITER ;
+
+*************************************************************************************
+
