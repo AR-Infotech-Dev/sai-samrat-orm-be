@@ -30,6 +30,8 @@ import vendorRoutes from "#modules/vendors/vendors.routes.js";
 import castingProductionRoutes from "#modules/casting-productions/casting-productions.routes.js";
 
 import inspectionRoutes from "#modules/inspection/inspection.routes.js";
+import taskRoutes from "#modules/task/task.routes.js";
+import commentsRoutes from "#modules/task/task-comments.routes.js";
 
 const router = express.Router();
 router.use("/inspection", verifyToken, inspectionRoutes);
@@ -62,5 +64,7 @@ router.use("/parameters", verifyToken, parametersRoutes);
 router.use("/vendors", verifyToken, vendorRoutes);
 
 router.use("/casting-productions", verifyToken, castingProductionRoutes);
+router.use('/tasks',verifyToken, taskRoutes);
+router.use('/', verifyToken, commentsRoutes);
 
 export default router;
