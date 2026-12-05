@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "moduleName": "Vendor",
+  "title": "Vendors",
+  "slug": "vendors",
+  "route": "/vendors",
+  "api": "/vendors",
+  "tablePrefix": "ab_",
+  "sql": "CREATE TABLE IF NOT EXISTS ab_vendors (\r\n    vendor_id INT NOT NULL AUTO_INCREMENT,\r\n    company_id INT NOT NULL,\r\n    vendor_code VARCHAR(50) NOT NULL,\r\n    vendor_name VARCHAR(150) NOT NULL,\r\n    contact_person VARCHAR(150) DEFAULT NULL,\r\n    mobile_no VARCHAR(30) DEFAULT NULL,\r\n    email VARCHAR(150) DEFAULT NULL,\r\n    address TEXT DEFAULT NULL,\r\n    remarks TEXT DEFAULT NULL,\r\n    created_by INT DEFAULT NULL,\r\n    created_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\r\n    modified_by INT DEFAULT NULL,\r\n    modified_date DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\r\n    status ENUM('active', 'inactive', 'delete') NOT NULL DEFAULT 'active',\r\n    PRIMARY KEY (vendor_id),\r\n    UNIQUE KEY uk_ab_vendors_company_code (company_id , vendor_code),\r\n    KEY idx_ab_vendors_company_status (company_id , status)\r\n)  ENGINE=INNODB DEFAULT CHARSET=UTF8MB4 COLLATE = UTF8MB4_0900_AI_CI;",
+  "formSections": [
+    {
+      "title": "Vendor Details",
+      "columns": 2,
+      "fields": [
+        "vendor_code",
+        "vendor_name"
+      ]
+    },
+    {
+      "title": "Contact Details",
+      "columns": 2,
+      "fields": [
+        "contact_person",
+        "mobile_no",
+        "email",
+        "address"
+      ]
+    },
+    {
+      "title": "Additional Details",
+      "columns": 1,
+      "fields": [
+        "remarks"
+      ]
+    },
+    {
+      "title": "Status",
+      "columns": 2,
+      "fields": [
+        "status"
+      ]
+    }
+  ]
+}

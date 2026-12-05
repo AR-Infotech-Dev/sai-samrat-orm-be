@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "moduleName": "Casting Production",
+  "title": "Casting Production",
+  "slug": "casting-productions",
+  "route": "/casting-productions",
+  "api": "/casting-productions",
+  "tablePrefix": "ab_",
+  "sql": "CREATE TABLE IF NOT EXISTS `ab_manufacturing_batches` (    `batch_id` INT NOT NULL AUTO_INCREMENT,    `company_id` INT NOT NULL,    `batch_number` VARCHAR(100) NOT NULL,    `casting_type` ENUM('grid', 'spine') NOT NULL,    `production_date` DATE NOT NULL,    `department_id` INT NOT NULL,    `machine_id` INT NOT NULL,    `part_id` INT NOT NULL,    `shift_id` INT NOT NULL,    `operator_id` INT NOT NULL,    `material_id` INT NOT NULL,    `vendor_id` INT DEFAULT NULL,    `target_quantity` DECIMAL(15,3) NOT NULL,    `start_time` VARCHAR(100) NOT NULL,    `end_time` VARCHAR(100) DEFAULT NULL,    `production_status`        ENUM('running', 'paused', 'completed', 'cancelled')        NOT NULL DEFAULT 'running',    `parameter_standards` JSON DEFAULT NULL,    `remarks` TEXT DEFAULT NULL,    `created_by` INT DEFAULT NULL,    `created_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,    `modified_by` INT DEFAULT NULL,    `modified_date` DATETIME DEFAULT CURRENT_TIMESTAMP        ON UPDATE CURRENT_TIMESTAMP,    `status` ENUM('active', 'inactive', 'delete')        NOT NULL DEFAULT 'active',    `qc_status` ENUM('passed', 'failed','none')        NOT NULL DEFAULT 'none',    PRIMARY KEY (`batch_id`),    UNIQUE KEY `uk_manufacturing_batches_company_number`        (`batch_number`),    KEY `idx_manufacturing_batches_company_type_date`        (`casting_type`, `production_date`),    KEY `idx_manufacturing_batches_company_machine`        (`machine_id`),    CONSTRAINT `chk_manufacturing_batches_target_quantity`        CHECK (`target_quantity` > 0)) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4  COLLATE=utf8mb4_0900_ai_ci;",
+  "formSections": null
+}
