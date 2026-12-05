@@ -54,12 +54,16 @@ const productToWorkbookRow = (product = {}) => ({
   weight: product.weight ?? "",
   ready_stock: product.ready_stock ?? "",
   fg_code: product.fg_code ?? "",
-  product_description: product.product_description ?? product.product_desscription ?? "",
+  product_description:
+    product.product_description ?? product.product_desscription ?? "",
   status: product.status ?? "active",
   tally_item_id: product.tally_item_id ?? "",
 });
 
-export const buildProductWorkbook = ({ products = [], template = false } = {}) => {
+export const buildProductWorkbook = ({
+  products = [],
+  template = false,
+} = {}) => {
   const workbook = XLSX.utils.book_new();
 
   const productRows = template
@@ -87,21 +91,41 @@ export const buildProductWorkbook = ({ products = [], template = false } = {}) =
       { key: "note", header: "Note", width: 70 },
     ],
     [
-      { field: "Product ID", note: "Keep blank for new product. If present, importer updates that product." },
-      { field: "Product Code", note: "Required. If Product ID is blank and this code already exists, that product will be updated." },
-      { field: "Product Type", note: "Required. Enter category name, slug, or category ID from Product Types." },
-      { field: "Rate / GST Rate", note: "Required numeric values. Product master rate is stored in INR." },
-      { field: "Status", note: "Use active or inactive. Blank defaults to active." },
-    ]
+      {
+        field: "Product ID",
+        note: "Keep blank for new product. If present, importer updates that product.",
+      },
+      {
+        field: "Product Code",
+        note: "Required. If Product ID is blank and this code already exists, that product will be updated.",
+      },
+      {
+        field: "Product Type",
+        note: "Required. Enter category name, slug, or category ID from Product Types.",
+      },
+      {
+        field: "Rate / GST Rate",
+        note: "Required numeric values. Product master rate is stored in INR.",
+      },
+      {
+        field: "Status",
+        note: "Use active or inactive. Blank defaults to active.",
+      },
+    ],
   );
 
   XLSX.utils.book_append_sheet(workbook, instructions, "Instructions");
-  XLSX.utils.book_append_sheet(workbook, buildSheet(PRODUCT_WORKBOOK_COLUMNS, productRows), PRODUCT_WORKBOOK_SHEET);
+  XLSX.utils.book_append_sheet(
+    workbook,
+    buildSheet(PRODUCT_WORKBOOK_COLUMNS, productRows),
+    PRODUCT_WORKBOOK_SHEET,
+  );
 
   return XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
 };
 
-export const isProductWorkbook = (workbook) => workbook?.SheetNames?.includes(PRODUCT_WORKBOOK_SHEET);
+export const isProductWorkbook = (workbook) =>
+  workbook?.SheetNames?.includes(PRODUCT_WORKBOOK_SHEET);
 
 export const parseProductWorkbook = (workbook) => {
   const sheet = workbook?.Sheets?.[PRODUCT_WORKBOOK_SHEET];

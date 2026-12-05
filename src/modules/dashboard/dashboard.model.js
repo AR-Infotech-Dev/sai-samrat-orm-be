@@ -11,16 +11,35 @@ const DISPATCH_ITEMS_TABLE = "dispatch_items";
 
 const toNumber = (value) => Number(value || 0);
 const roundQty = (value) => Math.round(toNumber(value) * 100) / 100;
-const safeQuery = (sql, params = []) => query(sql, params.map((value) => (value === undefined ? null : value)));
+const safeQuery = (sql, params = []) =>
+  query(
+    sql,
+    params.map((value) => (value === undefined ? null : value)),
+  );
 
 const unwrapFilterValue = (value, keys = []) => {
   if (value === undefined || value === null) return null;
   if (typeof value !== "object") return value;
   for (const key of keys) {
-    if (value[key] !== undefined && value[key] !== null && String(value[key]).trim() !== "") return value[key];
+    if (
+      value[key] !== undefined &&
+      value[key] !== null &&
+      String(value[key]).trim() !== ""
+    )
+      return value[key];
   }
-  if (value.value !== undefined && value.value !== null && String(value.value).trim() !== "") return value.value;
-  if (value.id !== undefined && value.id !== null && String(value.id).trim() !== "") return value.id;
+  if (
+    value.value !== undefined &&
+    value.value !== null &&
+    String(value.value).trim() !== ""
+  )
+    return value.value;
+  if (
+    value.id !== undefined &&
+    value.id !== null &&
+    String(value.id).trim() !== ""
+  )
+    return value.id;
   return null;
 };
 
@@ -46,13 +65,13 @@ const getDateFilter = (filter = {}) => ({
 const getFilterValue = (filter = {}, ...keys) => {
   for (const key of keys) {
     const value = unwrapFilterValue(filter[key], keys);
-    if (value !== undefined && value !== null && String(value).trim() !== "") return value;
+    if (value !== undefined && value !== null && String(value).trim() !== "")
+      return value;
   }
   return null;
 };
 
-
-const addCompanyScope = () => { };
+const addCompanyScope = () => {};
 
 const addOrderDateScope = (where, params, filter = {}, alias = "o") => {
   const { fromDate, toDate } = getDateFilter(filter);
@@ -70,11 +89,27 @@ const addDashboardFilterScope = (where, params, filter = {}, alias = "o") => {
   const orderId = getFilterValue(filter, "production_note_id", "orderId");
   const customerId = getFilterValue(filter, "customer_id", "customerId");
   const productId = getFilterValue(filter, "product_id", "productId");
-  const orderStatus = getFilterValue(filter, "production_note_status", "status");
+  const orderStatus = getFilterValue(
+    filter,
+    "production_note_status",
+    "status",
+  );
   const stage = getFilterValue(filter, "stage");
   const normalizedStage = String(stage || "").toLowerCase();
   const normalizedOrderStatus = String(orderStatus || "").toLowerCase();
-  const statusFromStage = ["draft", "waiting", "confirmed", "planning", "planned", "production", "ready", "dispatch", "completed", "hold", "cancelled"].includes(normalizedStage)
+  const statusFromStage = [
+    "draft",
+    "waiting",
+    "confirmed",
+    "planning",
+    "planned",
+    "production",
+    "ready",
+    "dispatch",
+    "completed",
+    "hold",
+    "cancelled",
+  ].includes(normalizedStage)
     ? normalizedStage
     : "";
 
@@ -96,14 +131,17 @@ const addDashboardFilterScope = (where, params, filter = {}, alias = "o") => {
   if (normalizedStage === "overdue") {
     where.push(`${alias}.expected_delivery_date IS NOT NULL`);
     where.push(`DATE(${alias}.expected_delivery_date) < CURDATE()`);
-    where.push(`LOWER(COALESCE(${alias}.production_note_status, '')) NOT IN ('completed','cancelled')`);
+    where.push(
+      `LOWER(COALESCE(${alias}.production_note_status, '')) NOT IN ('completed','cancelled')`,
+    );
   }
   if (productId) {
-    where.push(`EXISTS (SELECT 1 FROM ${DB_PREFIX}${ORDER_ITEMS_TABLE} f_oi WHERE f_oi.production_note_id = ${alias}.production_note_id AND f_oi.status <> 'delete' AND f_oi.product_id = ?)`);
+    where.push(
+      `EXISTS (SELECT 1 FROM ${DB_PREFIX}${ORDER_ITEMS_TABLE} f_oi WHERE f_oi.production_note_id = ${alias}.production_note_id AND f_oi.status <> 'delete' AND f_oi.product_id = ?)`,
+    );
     params.push(productId);
   }
 };
-
 
 const getOrderScope = (user = {}, filter = {}) => {
   const where = ["o.status <> 'delete'"];
@@ -130,7 +168,7 @@ const tableExists = async (tableName) => {
 
   const rows = await safeQuery(
     "SELECT COUNT(*) AS total FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?",
-    [fullName]
+    [fullName],
   );
   const exists = Number(rows[0]?.total || 0) > 0;
   tableExistsCache.set(fullName, exists);
@@ -140,12 +178,18 @@ const tableExists = async (tableName) => {
 const getAvailableTables = async () => ({
   planning: await tableExists(PLANNING_TABLE),
   production: await tableExists(PRODUCTION_TABLE),
-  dispatch: (await tableExists(DISPATCH_TABLE)) && (await tableExists(DISPATCH_ITEMS_TABLE)),
+  dispatch:
+    (await tableExists(DISPATCH_TABLE)) &&
+    (await tableExists(DISPATCH_ITEMS_TABLE)),
 });
 
 const getJoinSql = ({ planning, production, dispatch }) => ({
-  planningJoin: planning ? `LEFT JOIN ${DB_PREFIX}${PLANNING_TABLE} pl ON oi.production_note_item_id = pl.production_note_item_id AND pl.status <> 'delete'` : "",
-  productionJoin: production ? `LEFT JOIN ${DB_PREFIX}${PRODUCTION_TABLE} pr ON oi.production_note_item_id = pr.production_note_item_id AND pr.status <> 'delete'` : "",
+  planningJoin: planning
+    ? `LEFT JOIN ${DB_PREFIX}${PLANNING_TABLE} pl ON oi.production_note_item_id = pl.production_note_item_id AND pl.status <> 'delete'`
+    : "",
+  productionJoin: production
+    ? `LEFT JOIN ${DB_PREFIX}${PRODUCTION_TABLE} pr ON oi.production_note_item_id = pr.production_note_item_id AND pr.status <> 'delete'`
+    : "",
   dispatchJoin: dispatch
     ? `LEFT JOIN (
         SELECT di.production_note_item_id, COALESCE(SUM(di.dispatch_qty), 0) AS dispatched_qty
@@ -160,14 +204,30 @@ const getJoinSql = ({ planning, production, dispatch }) => ({
 const getExpressions = ({ planning, production, dispatch }) => {
   const planningReady = planning ? "COALESCE(pl.ready_qty, 0)" : "0";
   const productionReady = production ? "COALESCE(pr.ready_qty, NULL)" : "NULL";
-  const ready = production ? `COALESCE(${productionReady}, ${planningReady}, 0)` : planningReady;
+  const ready = production
+    ? `COALESCE(${productionReady}, ${planningReady}, 0)`
+    : planningReady;
 
   return {
     ready,
     dispatched: dispatch ? "COALESCE(dd.dispatched_qty, 0)" : "0",
     produced: production ? "COALESCE(pr.produced_qty, 0)" : "0",
-    pmk: production && planning ? "COALESCE(pr.pmk_procure_qty, pl.pmk_qty, 0)" : production ? "COALESCE(pr.pmk_procure_qty, 0)" : planning ? "COALESCE(pl.pmk_qty, 0)" : "0",
-    saipl: production && planning ? "COALESCE(pr.saipl_mfg_qty, pl.saipl_qty, 0)" : production ? "COALESCE(pr.saipl_mfg_qty, 0)" : planning ? "COALESCE(pl.saipl_qty, 0)" : "0",
+    pmk:
+      production && planning
+        ? "COALESCE(pr.pmk_procure_qty, pl.pmk_qty, 0)"
+        : production
+          ? "COALESCE(pr.pmk_procure_qty, 0)"
+          : planning
+            ? "COALESCE(pl.pmk_qty, 0)"
+            : "0",
+    saipl:
+      production && planning
+        ? "COALESCE(pr.saipl_mfg_qty, pl.saipl_qty, 0)"
+        : production
+          ? "COALESCE(pr.saipl_mfg_qty, 0)"
+          : planning
+            ? "COALESCE(pl.saipl_qty, 0)"
+            : "0",
   };
 };
 
@@ -215,7 +275,7 @@ const getTotals = async (user, filter, tables) => {
      ${productionJoin}
      ${dispatchJoin}
      ${sql}`,
-    params
+    params,
   );
   return rows[0] || {};
 };
@@ -223,7 +283,9 @@ const getTotals = async (user, filter, tables) => {
 const getSummary = async (user, filter, tables) => {
   const current = await getTotals(user, filter, tables);
   const previousFilter = getPreviousFilter(filter);
-  const previous = previousFilter ? await getTotals(user, previousFilter, tables) : {};
+  const previous = previousFilter
+    ? await getTotals(user, previousFilter, tables)
+    : {};
   const hasPrevious = Boolean(previousFilter);
 
   const metric = (key, label, value, tone, previousValue = 0) => {
@@ -232,7 +294,10 @@ const getSummary = async (user, filter, tables) => {
       key,
       label,
       value: roundQty(value),
-      displayValue: key === "total_orders" ? `${Math.round(toNumber(value))}` : formatShort(value),
+      displayValue:
+        key === "total_orders"
+          ? `${Math.round(toNumber(value))}`
+          : formatShort(value),
       delta: deltaRaw.replace("-", ""),
       trend: String(deltaRaw).startsWith("-") ? "down" : "up",
       tone,
@@ -240,16 +305,63 @@ const getSummary = async (user, filter, tables) => {
   };
 
   return [
-    metric("total_orders", "Total Orders", current.total_orders, "orange", previous.total_orders),
-    metric("ready_qty", "Ready Qty", current.ready_qty, "green", previous.ready_qty),
-    metric("dispatched_qty", "Dispatched Qty", current.dispatched_qty, "red", previous.dispatched_qty),
-    metric("pmk_procure_qty", "PMK Procure", current.pmk_procure_qty, "purple", previous.pmk_procure_qty),
+    metric(
+      "total_orders",
+      "Total Orders",
+      current.total_orders,
+      "orange",
+      previous.total_orders,
+    ),
+    metric(
+      "ready_qty",
+      "Ready Qty",
+      current.ready_qty,
+      "green",
+      previous.ready_qty,
+    ),
+    metric(
+      "dispatched_qty",
+      "Dispatched Qty",
+      current.dispatched_qty,
+      "red",
+      previous.dispatched_qty,
+    ),
+    metric(
+      "pmk_procure_qty",
+      "PMK Procure",
+      current.pmk_procure_qty,
+      "purple",
+      previous.pmk_procure_qty,
+    ),
 
-    metric("total_production_note_qty", "Total Order Qty", current.total_production_note_qty, "orange", previous.total_production_note_qty),
-    metric("pending_qty", "Pending Qty", current.pending_qty, "amber", previous.pending_qty),
-    metric("ready_pending_dispatch_qty", "Ready Pending Dispatch", current.ready_pending_dispatch_qty, "amber", previous.ready_pending_dispatch_qty),
-    metric("saipl_mfg_qty", "SAIPL MFG", current.saipl_mfg_qty, "red", previous.saipl_mfg_qty),
-
+    metric(
+      "total_production_note_qty",
+      "Total Order Qty",
+      current.total_production_note_qty,
+      "orange",
+      previous.total_production_note_qty,
+    ),
+    metric(
+      "pending_qty",
+      "Pending Qty",
+      current.pending_qty,
+      "amber",
+      previous.pending_qty,
+    ),
+    metric(
+      "ready_pending_dispatch_qty",
+      "Ready Pending Dispatch",
+      current.ready_pending_dispatch_qty,
+      "amber",
+      previous.ready_pending_dispatch_qty,
+    ),
+    metric(
+      "saipl_mfg_qty",
+      "SAIPL MFG",
+      current.saipl_mfg_qty,
+      "red",
+      previous.saipl_mfg_qty,
+    ),
   ];
 };
 
@@ -272,19 +384,54 @@ const getPipeline = async (user, filter, tables) => {
      ${dispatchJoin}
      ${sql}
      GROUP BY LOWER(COALESCE(o.production_note_status, 'draft'))`,
-    params
+    params,
   );
 
-  const map = rows.reduce((acc, row) => ({ ...acc, [row.status_name]: row }), {});
-  const totalOrders = rows.reduce((sum, row) => sum + toNumber(row.order_count), 0);
-  const totalOrderQty = rows.reduce((sum, row) => sum + toNumber(row.production_note_qty), 0);
-  const totalReadyQty = rows.reduce((sum, row) => sum + toNumber(row.ready_qty), 0);
-  const totalDispatchedQty = rows.reduce((sum, row) => sum + toNumber(row.dispatched_qty), 0);
-  const productionQty = rows.reduce((sum, row) => sum + (row.status_name === "production" ? toNumber(row.produced_qty) : 0), 0);
-  const readyOrders = rows.reduce((sum, row) => sum + (toNumber(row.ready_qty) > 0 ? toNumber(row.order_count) : 0), 0);
-  const dispatchedOrders = rows.reduce((sum, row) => sum + (toNumber(row.dispatched_qty) > 0 ? toNumber(row.order_count) : 0), 0);
-  const statusQty = (...statuses) => statuses.reduce((sum, status) => sum + toNumber(map[status]?.production_note_qty), 0);
-  const statusOrders = (...statuses) => statuses.reduce((sum, status) => sum + toNumber(map[status]?.order_count), 0);
+  const map = rows.reduce(
+    (acc, row) => ({ ...acc, [row.status_name]: row }),
+    {},
+  );
+  const totalOrders = rows.reduce(
+    (sum, row) => sum + toNumber(row.order_count),
+    0,
+  );
+  const totalOrderQty = rows.reduce(
+    (sum, row) => sum + toNumber(row.production_note_qty),
+    0,
+  );
+  const totalReadyQty = rows.reduce(
+    (sum, row) => sum + toNumber(row.ready_qty),
+    0,
+  );
+  const totalDispatchedQty = rows.reduce(
+    (sum, row) => sum + toNumber(row.dispatched_qty),
+    0,
+  );
+  const productionQty = rows.reduce(
+    (sum, row) =>
+      sum + (row.status_name === "production" ? toNumber(row.produced_qty) : 0),
+    0,
+  );
+  const readyOrders = rows.reduce(
+    (sum, row) =>
+      sum + (toNumber(row.ready_qty) > 0 ? toNumber(row.order_count) : 0),
+    0,
+  );
+  const dispatchedOrders = rows.reduce(
+    (sum, row) =>
+      sum + (toNumber(row.dispatched_qty) > 0 ? toNumber(row.order_count) : 0),
+    0,
+  );
+  const statusQty = (...statuses) =>
+    statuses.reduce(
+      (sum, status) => sum + toNumber(map[status]?.production_note_qty),
+      0,
+    );
+  const statusOrders = (...statuses) =>
+    statuses.reduce(
+      (sum, status) => sum + toNumber(map[status]?.order_count),
+      0,
+    );
 
   const step = (key, label, value, orderCount) => ({
     key,
@@ -297,8 +444,18 @@ const getPipeline = async (user, filter, tables) => {
 
   return [
     step("booked", "Booked", totalOrderQty, totalOrders),
-    step("confirmed", "Confirmed", statusQty("confirmed"), statusOrders("confirmed")),
-    step("planning", "Planning", statusQty("planning", "planned"), statusOrders("planning", "planned")),
+    step(
+      "confirmed",
+      "Confirmed",
+      statusQty("confirmed"),
+      statusOrders("confirmed"),
+    ),
+    step(
+      "planning",
+      "Planning",
+      statusQty("planning", "planned"),
+      statusOrders("planning", "planned"),
+    ),
     step("production", "Production", productionQty, statusOrders("production")),
     step("ready", "Ready", totalReadyQty, readyOrders),
     step("dispatch", "Dispatch", totalDispatchedQty, dispatchedOrders),
@@ -316,7 +473,7 @@ const getSeriesMix = async (user, filter) => {
      GROUP BY COALESCE(NULLIF(oi.brand_snapshot, ''), NULLIF(o.brand, ''), 'Unknown')
      ORDER BY qty DESC
      LIMIT 4`,
-    params
+    params,
   );
 
   const colors = ["#fb5a13", "#ff8d4b", "#f7b84b", "#ffd9bf"];
@@ -339,7 +496,9 @@ const getMonthlyOrders = async (user, filter = {}) => {
   if (fromDate || toDate) {
     addOrderDateScope(where, params, filter, "o");
   } else {
-    where.push("o.production_note_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)");
+    where.push(
+      "o.production_note_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)",
+    );
   }
 
   const rows = await safeQuery(
@@ -350,9 +509,13 @@ const getMonthlyOrders = async (user, filter = {}) => {
      WHERE ${where.join(" AND ")}
      GROUP BY month_key, month
      ORDER BY month_key ASC`,
-    params
+    params,
   );
-  return rows.map((row) => ({ month: row.month, qty: roundQty(row.qty), displayQty: formatShort(row.qty) }));
+  return rows.map((row) => ({
+    month: row.month,
+    qty: roundQty(row.qty),
+    displayQty: formatShort(row.qty),
+  }));
 };
 
 const getAlerts = async (user, filter) => {
@@ -372,16 +535,43 @@ const getAlerts = async (user, filter) => {
 
   const data = rows[0] || {};
   return [
-    { key: "high_priority", label: "High Priority", value: toNumber(data.priority_orders), note: "Needs immediate action", tone: "red" },
-    { key: "hold_orders", label: "Hold Orders", value: toNumber(data.hold_orders), note: "On hold by customer", tone: "orange" },
-    { key: "waiting_customer", label: "Waiting Customer", value: toNumber(data.waiting_customer), note: "Awaiting confirmation", tone: "amber" },
-    { key: "dispatch_due", label: "Dispatch Due", value: toNumber(data.dispatch_due), note: "Due within 3 days", tone: "red" },
+    {
+      key: "high_priority",
+      label: "High Priority",
+      value: toNumber(data.priority_orders),
+      note: "Needs immediate action",
+      tone: "red",
+    },
+    {
+      key: "hold_orders",
+      label: "Hold Orders",
+      value: toNumber(data.hold_orders),
+      note: "On hold by customer",
+      tone: "orange",
+    },
+    {
+      key: "waiting_customer",
+      label: "Waiting Customer",
+      value: toNumber(data.waiting_customer),
+      note: "Awaiting confirmation",
+      tone: "amber",
+    },
+    {
+      key: "dispatch_due",
+      label: "Dispatch Due",
+      value: toNumber(data.dispatch_due),
+      note: "Due within 3 days",
+      tone: "red",
+    },
   ];
 };
 
 const getRecentOrders = async (user, filter, tables) => {
   const { params, sql } = getOrderScope(user, filter);
-  const { planningJoin, productionJoin } = getJoinSql({ ...tables, dispatch: false });
+  const { planningJoin, productionJoin } = getJoinSql({
+    ...tables,
+    dispatch: false,
+  });
   const expr = getExpressions({ ...tables, dispatch: false });
 
   const rows = await safeQuery(
@@ -400,7 +590,7 @@ const getRecentOrders = async (user, filter, tables) => {
      GROUP BY o.production_note_id, o.production_note_no, c.name, o.brand, o.production_note_status, o.expected_delivery_date
      ORDER BY COALESCE(o.modified_date, o.created_date) DESC, o.production_note_id DESC
      LIMIT 5`,
-    params
+    params,
   );
 
   return rows.map((row) => ({
@@ -428,7 +618,7 @@ const getTopProducts = async (user, filter) => {
      GROUP BY COALESCE(NULLIF(oi.product_name_snapshot, ''), p.product_name, 'Unknown')
      ORDER BY qty DESC
      LIMIT 4`,
-    params
+    params,
   );
 
   const max = Math.max(...rows.map((row) => toNumber(row.qty)), 0);
@@ -441,7 +631,6 @@ const getTopProducts = async (user, filter) => {
   }));
 };
 
-
 const getStatusCounts = async (user, filter) => {
   const { params, sql } = getOrderScope(user, filter);
   const rows = await safeQuery(
@@ -452,7 +641,7 @@ const getStatusCounts = async (user, filter) => {
      LEFT JOIN ${DB_PREFIX}${ORDER_ITEMS_TABLE} oi ON o.production_note_id = oi.production_note_id AND oi.status <> 'delete'
      ${sql}
      GROUP BY LOWER(COALESCE(o.production_note_status, 'draft'))`,
-    params
+    params,
   );
   return rows.reduce((acc, row) => ({ ...acc, [row.status_name]: row }), {});
 };
@@ -460,14 +649,56 @@ const getStatusCounts = async (user, filter) => {
 const getActionKpis = async (user, filter, tables) => {
   const totals = await getTotals(user, filter, tables);
   const statusMap = await getStatusCounts(user, filter);
-  const val = (status, key = "order_count") => toNumber(statusMap[status]?.[key]);
+  const val = (status, key = "order_count") =>
+    toNumber(statusMap[status]?.[key]);
   return [
-    { key: "waiting_confirmation", label: "Waiting Confirmation", value: val("waiting"), subValue: `${formatShort(val("waiting", "production_note_qty"))} Qty`, tone: "amber" },
-    { key: "planning_pending", label: "Planning Pending", value: val("confirmed") + val("planning"), subValue: `${formatShort(val("confirmed", "production_note_qty") + val("planning", "production_note_qty"))} Qty`, tone: "blue" },
-    { key: "production_pending", label: "Production Pending", value: val("planned") + val("production"), subValue: `${formatShort(toNumber(totals.pending_qty))} Pending Qty`, tone: "purple" },
-    { key: "ready_pending_dispatch", label: "Ready Pending Dispatch", value: roundQty(totals.ready_pending_dispatch_qty), subValue: "Qty ready, not dispatched", tone: "green" },
-    { key: "pmk_pending", label: "PMK Pending", value: roundQty(Math.max(toNumber(totals.pmk_procure_qty) - toNumber(totals.dispatched_qty), 0)), subValue: "Approx pending", tone: "cyan" },
-    { key: "overdue_orders", label: "Overdue Orders", value: await getOverdueOrdersCount(user, filter), subValue: "Need attention", tone: "red" },
+    {
+      key: "waiting_confirmation",
+      label: "Waiting Confirmation",
+      value: val("waiting"),
+      subValue: `${formatShort(val("waiting", "production_note_qty"))} Qty`,
+      tone: "amber",
+    },
+    {
+      key: "planning_pending",
+      label: "Planning Pending",
+      value: val("confirmed") + val("planning"),
+      subValue: `${formatShort(val("confirmed", "production_note_qty") + val("planning", "production_note_qty"))} Qty`,
+      tone: "blue",
+    },
+    {
+      key: "production_pending",
+      label: "Production Pending",
+      value: val("planned") + val("production"),
+      subValue: `${formatShort(toNumber(totals.pending_qty))} Pending Qty`,
+      tone: "purple",
+    },
+    {
+      key: "ready_pending_dispatch",
+      label: "Ready Pending Dispatch",
+      value: roundQty(totals.ready_pending_dispatch_qty),
+      subValue: "Qty ready, not dispatched",
+      tone: "green",
+    },
+    {
+      key: "pmk_pending",
+      label: "PMK Pending",
+      value: roundQty(
+        Math.max(
+          toNumber(totals.pmk_procure_qty) - toNumber(totals.dispatched_qty),
+          0,
+        ),
+      ),
+      subValue: "Approx pending",
+      tone: "cyan",
+    },
+    {
+      key: "overdue_orders",
+      label: "Overdue Orders",
+      value: await getOverdueOrdersCount(user, filter),
+      subValue: "Need attention",
+      tone: "red",
+    },
   ];
 };
 
@@ -479,7 +710,7 @@ const getOverdueOrdersCount = async (user, filter) => {
      ${sql} AND o.expected_delivery_date IS NOT NULL
        AND DATE(o.expected_delivery_date) < CURDATE()
        AND LOWER(COALESCE(o.production_note_status, '')) NOT IN ('completed','cancelled')`,
-    params
+    params,
   );
   return toNumber(rows[0]?.total);
 };
@@ -494,16 +725,68 @@ const getBottleneckBoard = async (user, filter, tables) => {
      LEFT JOIN ${DB_PREFIX}${ORDER_ITEMS_TABLE} oi ON o.production_note_id = oi.production_note_id AND oi.status <> 'delete'
      ${sql} AND o.expected_delivery_date IS NOT NULL AND DATE(o.expected_delivery_date) < CURDATE()
        AND LOWER(COALESCE(o.production_note_status, '')) NOT IN ('completed','cancelled')`,
-    params
+    params,
   );
-  const row = (stage, qty, orders, tone, action, oldestDue = null) => ({ stage, qty: roundQty(qty), displayQty: formatShort(qty), orders: Math.round(toNumber(orders)), oldestDue, tone, action });
+  const row = (stage, qty, orders, tone, action, oldestDue = null) => ({
+    stage,
+    qty: roundQty(qty),
+    displayQty: formatShort(qty),
+    orders: Math.round(toNumber(orders)),
+    oldestDue,
+    tone,
+    action,
+  });
   return [
-    row("Waiting Confirmation", toNumber(statusMap.waiting?.production_note_qty), toNumber(statusMap.waiting?.order_count), "amber", "Confirm"),
-    row("Planning Pending", toNumber(statusMap.confirmed?.production_note_qty) + toNumber(statusMap.planning?.production_note_qty), toNumber(statusMap.confirmed?.order_count) + toNumber(statusMap.planning?.order_count), "blue", "Plan"),
-    row("Production Pending", totals.pending_qty, toNumber(statusMap.planned?.order_count) + toNumber(statusMap.production?.order_count), "purple", "Produce"),
-    row("Ready Pending Dispatch", totals.ready_pending_dispatch_qty, toNumber(statusMap.ready?.order_count) + toNumber(statusMap.dispatch?.order_count), "green", "Dispatch"),
-    row("PMK Pending", Math.max(toNumber(totals.pmk_procure_qty) - toNumber(totals.dispatched_qty), 0), 0, "cyan", "View PMK"),
-    row("Overdue Orders", overdue[0]?.qty, overdue[0]?.orders, "red", "View", overdue[0]?.oldest_due),
+    row(
+      "Waiting Confirmation",
+      toNumber(statusMap.waiting?.production_note_qty),
+      toNumber(statusMap.waiting?.order_count),
+      "amber",
+      "Confirm",
+    ),
+    row(
+      "Planning Pending",
+      toNumber(statusMap.confirmed?.production_note_qty) +
+        toNumber(statusMap.planning?.production_note_qty),
+      toNumber(statusMap.confirmed?.order_count) +
+        toNumber(statusMap.planning?.order_count),
+      "blue",
+      "Plan",
+    ),
+    row(
+      "Production Pending",
+      totals.pending_qty,
+      toNumber(statusMap.planned?.order_count) +
+        toNumber(statusMap.production?.order_count),
+      "purple",
+      "Produce",
+    ),
+    row(
+      "Ready Pending Dispatch",
+      totals.ready_pending_dispatch_qty,
+      toNumber(statusMap.ready?.order_count) +
+        toNumber(statusMap.dispatch?.order_count),
+      "green",
+      "Dispatch",
+    ),
+    row(
+      "PMK Pending",
+      Math.max(
+        toNumber(totals.pmk_procure_qty) - toNumber(totals.dispatched_qty),
+        0,
+      ),
+      0,
+      "cyan",
+      "View PMK",
+    ),
+    row(
+      "Overdue Orders",
+      overdue[0]?.qty,
+      overdue[0]?.orders,
+      "red",
+      "View",
+      overdue[0]?.oldest_due,
+    ),
   ];
 };
 
@@ -529,7 +812,7 @@ const getProductLoad = async (user, filter, tables) => {
      GROUP BY COALESCE(NULLIF(oi.product_name_snapshot, ''), p.product_name, 'Unknown'), COALESCE(NULLIF(oi.product_code_snapshot, ''), p.product_code, '')
      ORDER BY production_note_qty DESC
      LIMIT 7`,
-    params
+    params,
   );
   return rows.map((row) => ({
     product: row.product_name,
@@ -547,10 +830,43 @@ const getCriticalAlerts = async (user, filter, tables) => {
   const overdue = await getOverdueOrdersCount(user, filter);
   const statusMap = await getStatusCounts(user, filter);
   return [
-    { key: "overdue", title: "Overdue Orders", value: overdue, description: "Orders crossed expected delivery date.", action: "View Overdue", tone: "red" },
-    { key: "planning_delay", title: "Planning Delays", value: toNumber(statusMap.confirmed?.order_count), description: "Confirmed orders waiting for planning.", action: "Plan Now", tone: "blue" },
-    { key: "pmk_pending", title: "PMK Pending", value: roundQty(Math.max(toNumber(totals.pmk_procure_qty) - toNumber(totals.dispatched_qty), 0)), description: "Procurement quantity needs follow-up.", action: "View PMK", tone: "amber" },
-    { key: "dispatch_due", title: "Dispatch Due", value: roundQty(totals.ready_pending_dispatch_qty), description: "Ready quantity waiting for dispatch.", action: "Dispatch List", tone: "green" },
+    {
+      key: "overdue",
+      title: "Overdue Orders",
+      value: overdue,
+      description: "Orders crossed expected delivery date.",
+      action: "View Overdue",
+      tone: "red",
+    },
+    {
+      key: "planning_delay",
+      title: "Planning Delays",
+      value: toNumber(statusMap.confirmed?.order_count),
+      description: "Confirmed orders waiting for planning.",
+      action: "Plan Now",
+      tone: "blue",
+    },
+    {
+      key: "pmk_pending",
+      title: "PMK Pending",
+      value: roundQty(
+        Math.max(
+          toNumber(totals.pmk_procure_qty) - toNumber(totals.dispatched_qty),
+          0,
+        ),
+      ),
+      description: "Procurement quantity needs follow-up.",
+      action: "View PMK",
+      tone: "amber",
+    },
+    {
+      key: "dispatch_due",
+      title: "Dispatch Due",
+      value: roundQty(totals.ready_pending_dispatch_qty),
+      description: "Ready quantity waiting for dispatch.",
+      action: "Dispatch List",
+      tone: "green",
+    },
   ];
 };
 
@@ -563,7 +879,9 @@ const getProductionReadyTrend = async (user, filter = {}) => {
   if (fromDate || toDate) {
     addOrderDateScope(where, params, filter, "o");
   } else {
-    where.push("o.production_note_date >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)");
+    where.push(
+      "o.production_note_date >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)",
+    );
   }
   const rows = await safeQuery(
     `SELECT DATE_FORMAT(o.production_note_date, '%d %b') AS label,
@@ -577,9 +895,13 @@ const getProductionReadyTrend = async (user, filter = {}) => {
      WHERE ${where.join(" AND ")}
      GROUP BY trend_date, label
      ORDER BY trend_date ASC`,
-    params
+    params,
   );
-  return rows.map((row) => ({ label: row.label, producedQty: roundQty(row.produced_qty), readyQty: roundQty(row.ready_qty) }));
+  return rows.map((row) => ({
+    label: row.label,
+    producedQty: roundQty(row.produced_qty),
+    readyQty: roundQty(row.ready_qty),
+  }));
 };
 
 const getPmkPending = async (user, filter) => {
@@ -597,9 +919,13 @@ const getPmkPending = async (user, filter) => {
      HAVING qty > 0
      ORDER BY qty DESC
      LIMIT 6`,
-    params
+    params,
   );
-  return rows.map((row) => ({ name: row.name, qty: roundQty(row.qty), displayQty: formatShort(row.qty) }));
+  return rows.map((row) => ({
+    name: row.name,
+    qty: roundQty(row.qty),
+    displayQty: formatShort(row.qty),
+  }));
 };
 
 const getDispatchDue = async (user, filter, tables) => {
@@ -622,7 +948,7 @@ const getDispatchDue = async (user, filter, tables) => {
      HAVING due_qty > 0
      ORDER BY o.expected_delivery_date ASC, o.production_note_id DESC
      LIMIT 5`,
-    params
+    params,
   );
   return rows.map((row) => ({
     orderId: row.production_note_id,
@@ -636,7 +962,10 @@ const getDispatchDue = async (user, filter, tables) => {
 
 const getLifecycleStageFilter = (filter = {}) => {
   const rawStage = getFilterValue(filter, "stage", "activeTab", "tab") || "all";
-  const stage = String(rawStage || "all").toLowerCase().replace(/\s+/g, "_").replace(/-/g, "_");
+  const stage = String(rawStage || "all")
+    .toLowerCase()
+    .replace(/\s+/g, "_")
+    .replace(/-/g, "_");
   return stage || "all";
 };
 
@@ -644,10 +973,23 @@ const getLifecycleBase = async (user, filter, tables) => {
   const { params, sql } = getOrderScope(user, filter);
   const { planningJoin, productionJoin, dispatchJoin } = getJoinSql(tables);
   const expr = getExpressions(tables);
-  const productionStatusExpr = tables.production ? "COALESCE(pr.production_status, '')" : "''";
-  const planningStatusExpr = tables.planning ? "COALESCE(pl.planning_status, '')" : "''";
-  const plannedQtyExpr = tables.planning ? "COALESCE(pl.planned_qty, COALESCE(pl.saipl_qty, 0) + COALESCE(pl.pmk_qty, 0) + COALESCE(pl.ready_qty, 0), 0)" : "0";
-  const expectedReadyDateExpr = tables.production && tables.planning ? "COALESCE(pr.expected_ready_date, pl.expected_ready_date)" : tables.production ? "pr.expected_ready_date" : tables.planning ? "pl.expected_ready_date" : "NULL";
+  const productionStatusExpr = tables.production
+    ? "COALESCE(pr.production_status, '')"
+    : "''";
+  const planningStatusExpr = tables.planning
+    ? "COALESCE(pl.planning_status, '')"
+    : "''";
+  const plannedQtyExpr = tables.planning
+    ? "COALESCE(pl.planned_qty, COALESCE(pl.saipl_qty, 0) + COALESCE(pl.pmk_qty, 0) + COALESCE(pl.ready_qty, 0), 0)"
+    : "0";
+  const expectedReadyDateExpr =
+    tables.production && tables.planning
+      ? "COALESCE(pr.expected_ready_date, pl.expected_ready_date)"
+      : tables.production
+        ? "pr.expected_ready_date"
+        : tables.planning
+          ? "pl.expected_ready_date"
+          : "NULL";
   const exchangeRateExpr = "COALESCE(NULLIF(o.exchange_rate, 0), 1)";
   const lineValueBaseInrExpr = `CASE
               WHEN UPPER(COALESCE(o.currency, 'INR')) IN ('INR', '₹') THEN COALESCE(oi.line_value, 0)
@@ -691,21 +1033,24 @@ const getLifecycleBase = async (user, filter, tables) => {
      ${sql}
      ORDER BY COALESCE(o.expected_delivery_date, o.production_note_date) ASC, o.production_note_id DESC, oi.production_note_item_id ASC
      LIMIT 300`,
-    params
+    params,
   );
 
   return rows.map((row) => {
     const readyQty = toNumber(row.ready_qty);
     const dispatchedQty = toNumber(row.dispatched_qty);
     const orderQty = toNumber(row.production_note_qty);
-    const baseStage = String(row.production_note_status || "draft").toLowerCase().replace(/-/g, "_");
-    const currentStage = dispatchedQty >= orderQty && orderQty > 0
-      ? "dispatch"
-      : dispatchedQty > 0
-        ? "partial_dispatch"
-        : readyQty >= orderQty && orderQty > 0
-          ? "ready_stock"
-          : baseStage;
+    const baseStage = String(row.production_note_status || "draft")
+      .toLowerCase()
+      .replace(/-/g, "_");
+    const currentStage =
+      dispatchedQty >= orderQty && orderQty > 0
+        ? "dispatch"
+        : dispatchedQty > 0
+          ? "partial_dispatch"
+          : readyQty >= orderQty && orderQty > 0
+            ? "ready_stock"
+            : baseStage;
 
     return {
       ...row,
@@ -730,17 +1075,43 @@ const getLifecycleBase = async (user, filter, tables) => {
 
 const getLifecycleDashboard = async (user, filter, tables) => {
   const selectedStage = getLifecycleStageFilter(filter);
-  const baseFilter = { ...filter, stage: "", activeTab: "", tab: "", production_note_status: "", status: "" };
+  const baseFilter = {
+    ...filter,
+    stage: "",
+    activeTab: "",
+    tab: "",
+    production_note_status: "",
+    status: "",
+  };
   const rows = await getLifecycleBase(user, baseFilter, tables);
-  const isPlanningStatus = (row, statuses) => statuses.includes(String(row.planning_status || "").toLowerCase().replace(/-/g, "_"));
-  const isDispatchedRow = (row) => toNumber(row.dispatched_qty) > 0 || ["dispatch", "completed"].includes(row.current_stage);
-  const isReadyRow = (row) => !isDispatchedRow(row) && (row.current_stage === "ready_stock" || row.current_stage === "ready");
-  const isProductionRow = (row) => !isDispatchedRow(row) && !isReadyRow(row) && (["planned", "production"].includes(row.current_stage) || Boolean(row.production_status));
-  const isPlanningRow = (row) => !isDispatchedRow(row) && !isReadyRow(row) && !isProductionRow(row) && (["confirmed", "planning", "planned"].includes(row.current_stage) || isPlanningStatus(row, ["not_planned", "partial_planned", "planned"]));
+  const isPlanningStatus = (row, statuses) =>
+    statuses.includes(
+      String(row.planning_status || "")
+        .toLowerCase()
+        .replace(/-/g, "_"),
+    );
+  const isDispatchedRow = (row) =>
+    toNumber(row.dispatched_qty) > 0 ||
+    ["dispatch", "completed"].includes(row.current_stage);
+  const isReadyRow = (row) =>
+    !isDispatchedRow(row) &&
+    (row.current_stage === "ready_stock" || row.current_stage === "ready");
+  const isProductionRow = (row) =>
+    !isDispatchedRow(row) &&
+    !isReadyRow(row) &&
+    (["planned", "production"].includes(row.current_stage) ||
+      Boolean(row.production_status));
+  const isPlanningRow = (row) =>
+    !isDispatchedRow(row) &&
+    !isReadyRow(row) &&
+    !isProductionRow(row) &&
+    (["confirmed", "planning", "planned"].includes(row.current_stage) ||
+      isPlanningStatus(row, ["not_planned", "partial_planned", "planned"]));
 
   const matchesStage = (row) => {
     if (selectedStage === "all") return true;
-    if (selectedStage === "confirmation") return ["waiting", "hold"].includes(row.current_stage);
+    if (selectedStage === "confirmation")
+      return ["waiting", "hold"].includes(row.current_stage);
     if (selectedStage === "planning") return isPlanningRow(row);
     if (selectedStage === "production") return isProductionRow(row);
     if (selectedStage === "ready_stock") return isReadyRow(row);
@@ -750,7 +1121,9 @@ const getLifecycleDashboard = async (user, filter, tables) => {
 
   const stageRows = {
     all: rows,
-    confirmation: rows.filter((row) => ["waiting", "hold"].includes(row.current_stage)),
+    confirmation: rows.filter((row) =>
+      ["waiting", "hold"].includes(row.current_stage),
+    ),
     planning: rows.filter(isPlanningRow),
     production: rows.filter(isProductionRow),
     ready_stock: rows.filter(isReadyRow),
@@ -758,17 +1131,28 @@ const getLifecycleDashboard = async (user, filter, tables) => {
   };
 
   const filteredRows = rows.filter(matchesStage);
-  const sum = (key, sourceRows = filteredRows) => roundQty(sourceRows.reduce((total, row) => total + toNumber(row[key]), 0));
-  const sumValueForQty = (qtyKey, sourceRows = rows) => roundQty(sourceRows.reduce((total, row) => {
-    const orderQty = toNumber(row.production_note_qty);
-    if (!orderQty) return total;
-    const qty = Math.min(Math.max(toNumber(row[qtyKey]), 0), orderQty);
-    return total + ((toNumber(row.line_value) * qty) / orderQty);
-  }, 0));
-  const countOrders = (sourceRows) => new Set(sourceRows.map((row) => row.production_note_id).filter(Boolean)).size;
+  const sum = (key, sourceRows = filteredRows) =>
+    roundQty(sourceRows.reduce((total, row) => total + toNumber(row[key]), 0));
+  const sumValueForQty = (qtyKey, sourceRows = rows) =>
+    roundQty(
+      sourceRows.reduce((total, row) => {
+        const orderQty = toNumber(row.production_note_qty);
+        if (!orderQty) return total;
+        const qty = Math.min(Math.max(toNumber(row[qtyKey]), 0), orderQty);
+        return total + (toNumber(row.line_value) * qty) / orderQty;
+      }, 0),
+    );
+  const countOrders = (sourceRows) =>
+    new Set(sourceRows.map((row) => row.production_note_id).filter(Boolean))
+      .size;
   const totalOrderCount = countOrders(rows);
   const totalOrderValue = sum("line_value", rows);
-  const tab = (key, label, sourceRows) => ({ key, label, count: countOrders(sourceRows), qty: sum("production_note_qty", sourceRows) });
+  const tab = (key, label, sourceRows) => ({
+    key,
+    label,
+    count: countOrders(sourceRows),
+    qty: sum("production_note_qty", sourceRows),
+  });
 
   return {
     activeTab: selectedStage,
@@ -785,7 +1169,9 @@ const getLifecycleDashboard = async (user, filter, tables) => {
       total_production_note_qty: sum("production_note_qty", rows),
       total_value: totalOrderValue,
       total_production_note_value: totalOrderValue,
-      avg_order_value: totalOrderCount ? roundQty(totalOrderValue / totalOrderCount) : 0,
+      avg_order_value: totalOrderCount
+        ? roundQty(totalOrderValue / totalOrderCount)
+        : 0,
       planned_qty: sum("planned_qty", rows),
       planned_value: sumValueForQty("planned_qty", rows),
       produced_qty: sum("produced_qty", rows),
@@ -797,7 +1183,10 @@ const getLifecycleDashboard = async (user, filter, tables) => {
       pending_qty: sum("pending_qty", rows),
       pending_value: sumValueForQty("pending_qty", rows),
       ready_pending_dispatch_qty: sum("ready_pending_dispatch_qty", rows),
-      ready_pending_dispatch_value: sumValueForQty("ready_pending_dispatch_qty", rows),
+      ready_pending_dispatch_value: sumValueForQty(
+        "ready_pending_dispatch_qty",
+        rows,
+      ),
       pmk_qty: sum("pmk_qty", rows),
       pmk_value: sumValueForQty("pmk_qty", rows),
       saipl_qty: sum("saipl_qty", rows),
@@ -809,7 +1198,7 @@ const getLifecycleDashboard = async (user, filter, tables) => {
 
 export const getDashboardOverview = async (user = {}, filter = {}) => {
   const tables = await getAvailableTables();
-  const [ lifecycle] = await Promise.all([
+  const [lifecycle] = await Promise.all([
     // summary, pipeline, seriesMix, monthlyOrders, alerts, recentOrders, topProducts, actionKpis, bottleneckBoard, productLoad, criticalAlerts, productionReadyTrend, pmkPending, dispatchDue,
     // getSummary(user, filter, tables),
     // getPipeline(user, filter, tables),
@@ -827,8 +1216,6 @@ export const getDashboardOverview = async (user = {}, filter = {}) => {
     // getDispatchDue(user, filter, tables),
     getLifecycleDashboard(user, filter, tables),
   ]);
-  console.log("lifecycle : ",lifecycle);
-  
   return {
     role: user?.role_slug || "user",
     scope: isAdminRole(user?.role_slug) ? "admin" : "user",
@@ -857,7 +1244,3 @@ export const getDashboardOverview = async (user = {}, filter = {}) => {
     // },
   };
 };
-
-
-
-

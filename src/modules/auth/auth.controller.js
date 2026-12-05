@@ -1,15 +1,31 @@
 import jwt from "jsonwebtoken";
 import { query } from "#config/database.js";
 import { env } from "#config/env.js";
-import { verifyUserDetails, findUserByEmail, saveForgotPasswordOtp, findUserByOtp, updatePasswordByAdminID } from "./auth.model.js";
+import {
+  verifyUserDetails,
+  findUserByEmail,
+  saveForgotPasswordOtp,
+  findUserByOtp,
+  updatePasswordByAdminID,
+} from "./auth.model.js";
 import { successResponse, failureResponse } from "#shared/utils/apiResponse.js";
 import { validateBody } from "#shared/utils/bodyValidator.js";
 import { toMysqlDateTime } from "#shared/utils/dateTime.js";
 import { sendEmail } from "#shared/utils/email.js";
 import { renderTemplate } from "#shared/utils/templateMaker.js";
-import { hashPassword, isPasswordHash, verifyPassword } from "#shared/utils/password.js";
-import { createActiveSessionId, setActiveSessionId } from "#shared/utils/activeSession.js";
-import { decryptLoginPassword, getLoginPublicKey } from "#shared/utils/loginEncryption.js";
+import {
+  hashPassword,
+  isPasswordHash,
+  verifyPassword,
+} from "#shared/utils/password.js";
+import {
+  createActiveSessionId,
+  setActiveSessionId,
+} from "#shared/utils/activeSession.js";
+import {
+  decryptLoginPassword,
+  getLoginPublicKey,
+} from "#shared/utils/loginEncryption.js";
 
 export const getPublicKey = (req, res) => {
   return successResponse(res, {
@@ -89,13 +105,14 @@ export const login = async (req, res) => {
         adminID: user.adminID,
         username: user.userName,
         roleID: user.roleID,
+        company_id: user.company_id ?? null,
         role_slug: user.role_slug,
         active_session_id: activeSessionId,
       },
       env.jwtSecret,
       {
         expiresIn: env.jwtExpire,
-      }
+      },
     );
 
     // ===============================
@@ -112,6 +129,7 @@ export const login = async (req, res) => {
             name: user.name,
             userName: user.userName,
             roleID: user.roleID,
+            company_id: user.company_id ?? null,
             role_slug: user.role_slug,
           },
         },
@@ -134,14 +152,14 @@ export const login = async (req, res) => {
           name: user.name,
           userName: user.userName,
           roleID: user.roleID,
+          company_id: user.company_id ?? null,
           role_slug: user.role_slug,
         },
       },
       message: "Login successful",
     });
-
   } catch (error) {
-    console.log('error : ', error);
+    console.log("error : ", error);
 
     return failureResponse(res, {
       code: 2008,
@@ -161,8 +179,7 @@ const verifyForgotPasswordRules = {
   re_enter_password: { label: "Re Enter Password", required: true },
 };
 
-const generateOtp = () =>
-  String(Math.floor(100000 + Math.random() * 900000));
+const generateOtp = () => String(Math.floor(100000 + Math.random() * 900000));
 
 // ======================================================
 // FORGOT PASSWORD

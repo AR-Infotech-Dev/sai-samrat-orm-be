@@ -3,7 +3,10 @@ import { successResponse, failureResponse } from "#shared/utils/apiResponse.js";
 import { prepareFilterData } from "#shared/utils/filter.builder.js";
 import { toMysqlDateTime } from "#shared/utils/dateTime.js";
 import { validateBody } from "#shared/utils/bodyValidator.js";
-import { clearCompanyMailerCache, testSmtpConnection } from "#shared/utils/email.js";
+import {
+  clearCompanyMailerCache,
+  testSmtpConnection,
+} from "#shared/utils/email.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -12,7 +15,10 @@ import { env } from "process";
 const MODULE_TABLE = "company_master";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const COMPANY_LOGO_DIR = path.resolve(__dirname, "../../../public/images/company-logos");
+const COMPANY_LOGO_DIR = path.resolve(
+  __dirname,
+  "../../../public/images/company-logos",
+);
 
 const default_columns = {};
 
@@ -47,9 +53,9 @@ const companyValidationRules = {
   email_app_password: { label: "App password" },
   mobile_number: { label: "Mobile Number" },
   company_address: { label: "Company Address" },
-  country: { label: "Country", },
-  state: { label: "State", },
-  city: { label: "City", },
+  country: { label: "Country" },
+  state: { label: "State" },
+  city: { label: "City" },
   zip: { label: "Zip" },
   pan: { label: "PAN" },
   time_format: { label: "Time Format" },
@@ -79,9 +85,21 @@ const mailTestValidationRules = {
 };
 
 const MAIL_PROVIDER_DEFAULTS = {
-  gmail: { smtp_host: "smtp.gmail.com", smtp_port: "587", smtp_encryption: "tls" },
-  yahoo: { smtp_host: "smtp.mail.yahoo.com", smtp_port: "587", smtp_encryption: "tls" },
-  outlook: { smtp_host: "smtp.office365.com", smtp_port: "587", smtp_encryption: "tls" },
+  gmail: {
+    smtp_host: "smtp.gmail.com",
+    smtp_port: "587",
+    smtp_encryption: "tls",
+  },
+  yahoo: {
+    smtp_host: "smtp.mail.yahoo.com",
+    smtp_port: "587",
+    smtp_encryption: "tls",
+  },
+  outlook: {
+    smtp_host: "smtp.office365.com",
+    smtp_port: "587",
+    smtp_encryption: "tls",
+  },
 };
 
 const normalizeMailConfig = (data = {}) => {
@@ -229,11 +247,18 @@ export const testMailConfig = async (req, res) => {
     }
 
     const data = normalizeMailConfig(validation.data);
-    if (data.mail_provider === "custom" && (!data.smtp_host || !data.smtp_port || !data.smtp_username || !data.smtp_encryption)) {
+    if (
+      data.mail_provider === "custom" &&
+      (!data.smtp_host ||
+        !data.smtp_port ||
+        !data.smtp_username ||
+        !data.smtp_encryption)
+    ) {
       return failureResponse(res, {
         code: 2001,
         httpStatus: 400,
-        message: "SMTP host, port, username, and encryption are required for Custom SMTP",
+        message:
+          "SMTP host, port, username, and encryption are required for Custom SMTP",
       });
     }
 
@@ -347,9 +372,13 @@ export const uploadCompanyLogo = async (req, res) => {
 export const removeCompanyLogo = async (req, res) => {
   try {
     const companyId = req.params.id;
-    const company = await CommonModel.getMasterDetails(MODULE_TABLE, "email_logo", {
-      company_id: companyId,
-    });
+    const company = await CommonModel.getMasterDetails(
+      MODULE_TABLE,
+      "email_logo",
+      {
+        company_id: companyId,
+      },
+    );
 
     if (!company?.length) {
       return failureResponse(res, {
@@ -363,7 +392,10 @@ export const removeCompanyLogo = async (req, res) => {
 
     // Delete physical file if exists
     if (logoPath) {
-      const absolutePath = path.resolve(process.cwd(), logoPath.replace(/^\/+/, ""));
+      const absolutePath = path.resolve(
+        process.cwd(),
+        logoPath.replace(/^\/+/, ""),
+      );
 
       if (fs.existsSync(absolutePath)) {
         fs.unlinkSync(absolutePath);
@@ -390,7 +422,6 @@ export const removeCompanyLogo = async (req, res) => {
       message: "Company logo removed successfully",
       data: {},
     });
-
   } catch (error) {
     return failureResponse(res, {
       code: 2008,

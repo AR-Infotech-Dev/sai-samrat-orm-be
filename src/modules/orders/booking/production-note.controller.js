@@ -9,7 +9,7 @@ export const productionNote = async (req, res, next) => {
       return failureResponse(res, {
         code: 2004,
         httpStatus: 404,
-        message: "Production Note not found"
+        message: "Production Note not found",
       });
     }
 
@@ -17,20 +17,23 @@ export const productionNote = async (req, res, next) => {
       const buffer = await renderProformaPdf(result.html);
       const name = String(result.invoice.pi_no).replace(/[^a-zA-Z0-9_-]/g, "_");
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename="${name} - Production Note.pdf"`);
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${name} - Production Note.pdf"`,
+      );
       return res.send(buffer);
     }
     return successResponse(res, {
       code: 1004,
       httpStatus: 200,
-      data: result
+      data: result,
     });
   } catch (error) {
     if (res.headersSent) return next(error);
     return failureResponse(res, {
       code: 2008,
       httpStatus: 500,
-      message: error.message
+      message: error.message,
     });
   }
 };

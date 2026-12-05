@@ -3,9 +3,9 @@ export const CLOSED_STATUS = "208";
 import {
   buildSheetSpacerRow,
   buildSideBySideRows,
-  excelFormat
+  excelFormat,
 } from "./excel.utils.js";
-import { renderTemplate } from "./templateMaker.js"
+import { renderTemplate } from "./templateMaker.js";
 
 export const formatDate = (value = null) => {
   if (!value) return "-";
@@ -19,10 +19,15 @@ export const formatDate = (value = null) => {
     year: "numeric",
   });
 };
-export const stripHtml = (value = "") => String(value || "").replace(/<[^>]*>/g, "");
+export const stripHtml = (value = "") =>
+  String(value || "").replace(/<[^>]*>/g, "");
 export const isResolvedStatus = (row = {}) => {
-  const statusId = String(row.ticket_status_id || row.ticket_status || "").trim();
-  const statusName = String(row.ticket_status || "").trim().toLowerCase();
+  const statusId = String(
+    row.ticket_status_id || row.ticket_status || "",
+  ).trim();
+  const statusName = String(row.ticket_status || "")
+    .trim()
+    .toLowerCase();
 
   return (
     statusId === CLOSED_STATUS ||
@@ -38,9 +43,7 @@ export const parseJsonArray = (value) => {
 
   try {
     const parsed = JSON.parse(value);
-    return Array.isArray(parsed)
-      ? parsed
-      : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
@@ -56,97 +59,94 @@ export const isActiveAMC = (customer = {}) => {
     amcEndDate >= new Date()
   );
 };
-export const buildSupportReportTemplate = async ({ customer = {}, supportCallCount = 0, summary = {}, products = [], }) => {
-  return renderTemplate(
-    "customerReport",
-    "email",
-    {
-      customerName: customer.name || "Customer",
-      companyName: env?.appName || "Support System",
-      logoUrl: "https://sathiconnect.flowups.in/assets/sathi-connect-logo.png",
-      amcStartDate: formatDate(customer.amc_start_date),
-      amcEndDate: formatDate(customer.amc_end_date),
-      supportCallCount,
-      isActiveAMC: isActiveAMC(customer),
-      summaryCards: [
-        {
-          label: "Total Tickets",
-          value: summary.total || 0,
-          bg: "#eff6ff",
-          color: "#0f172a",
-        },
-        {
-          label: "Resolved",
-          value: summary.resolved || 0,
-          bg: "#ecfdf5",
-          color: "#166534",
-        },
-        {
-          label: "Pending",
-          value: summary.pending || 0,
-          bg: "#fff7ed",
-          color: "#c2410c",
-        },
-        {
-          label: "Overdue",
-          value: summary.overdue || 0,
-          bg: "#fef2f2",
-          color: "#dc2626",
-        },
-      ],
-      products,
-    }
-  );
+export const buildSupportReportTemplate = async ({
+  customer = {},
+  supportCallCount = 0,
+  summary = {},
+  products = [],
+}) => {
+  return renderTemplate("customerReport", "email", {
+    customerName: customer.name || "Customer",
+    companyName: env?.appName || "Support System",
+    logoUrl: "https://sathiconnect.flowups.in/assets/sathi-connect-logo.png",
+    amcStartDate: formatDate(customer.amc_start_date),
+    amcEndDate: formatDate(customer.amc_end_date),
+    supportCallCount,
+    isActiveAMC: isActiveAMC(customer),
+    summaryCards: [
+      {
+        label: "Total Tickets",
+        value: summary.total || 0,
+        bg: "#eff6ff",
+        color: "#0f172a",
+      },
+      {
+        label: "Resolved",
+        value: summary.resolved || 0,
+        bg: "#ecfdf5",
+        color: "#166534",
+      },
+      {
+        label: "Pending",
+        value: summary.pending || 0,
+        bg: "#fff7ed",
+        color: "#c2410c",
+      },
+      {
+        label: "Overdue",
+        value: summary.overdue || 0,
+        bg: "#fef2f2",
+        color: "#dc2626",
+      },
+    ],
+    products,
+  });
 };
-export const buildReportAttachment = async ({ customer = {}, summary = {}, supportRows = [], }) => {
+export const buildReportAttachment = async ({
+  customer = {},
+  summary = {},
+  supportRows = [],
+}) => {
   const spreadsheetColumnCount = 9;
   const activeAMC = isActiveAMC(customer);
-  const htmlBody = await renderTemplate(
-    "customerReport",
-    "excel",
-    {
-      spreadsheetColumnCount,
-      reportTitle: activeAMC
-        ? "AMC Customer Support Report"
-        : "Customer Support Report",
-      spacerRow: await buildSheetSpacerRow(18, spreadsheetColumnCount),
-      summarySection: await buildSideBySideRows({
-        leftTitle: "Summary",
-        leftData: summary,
-        rightTitle: activeAMC
-          ? "Report Details"
-          : "",
-        rightData: activeAMC
-          ? {
+  const htmlBody = await renderTemplate("customerReport", "excel", {
+    spreadsheetColumnCount,
+    reportTitle: activeAMC
+      ? "AMC Customer Support Report"
+      : "Customer Support Report",
+    spacerRow: await buildSheetSpacerRow(18, spreadsheetColumnCount),
+    summarySection: await buildSideBySideRows({
+      leftTitle: "Summary",
+      leftData: summary,
+      rightTitle: activeAMC ? "Report Details" : "",
+      rightData: activeAMC
+        ? {
             customer: customer.name || "-",
             amc_start_date: formatDate(customer.amc_start_date),
             amc_expiry_date: formatDate(customer.amc_end_date),
             generated_on: formatDate(new Date()),
           }
-          : null,
-        gapCols: 3,
-        labelColspan: 1,
-        valueColspan: 2,
-      }),
-      hasSupportRows: supportRows.length > 0,
-      supportRows: supportRows.map(
-        (row, index) => ({
-          srNo: index + 1,
-          ticket_no: row.ticket_no || "-",
-          created_date: row.created_date || "-",
-          due_date: row.due_date || "-",
-          query_type: row.query_type || "-",
-          ticket_status: row.ticket_status || "-",
-          ticket_priority: row.ticket_priority || "-",
-          assignee: row.assignee_name || "-",
-          resolver: row.resolver_name || "-",
-          statusClass: isResolvedStatus(row)
-            ? "excel-status-closed"
-            : "excel-status-open",
-        })
-      ),
-    }
-  );
+        : null,
+      gapCols: 3,
+      labelColspan: 1,
+      valueColspan: 2,
+    }),
+    hasSupportRows: supportRows.length > 0,
+    supportRows: supportRows.map((row, index) => ({
+      srNo: index + 1,
+      ticket_no: row.ticket_no || "-",
+      created_date: row.created_date || "-",
+      due_date: row.due_date || "-",
+      query_type: row.query_type || "-",
+      ticket_status: row.ticket_status || "-",
+      ticket_priority: row.ticket_priority || "-",
+      assignee: row.assignee_name || "-",
+      resolver: row.resolver_name || "-",
+      statusClass: isResolvedStatus(row)
+        ? "excel-status-closed"
+        : "excel-status-open",
+    })),
+  });
 
   return {
     filename: `Customer-Report-${customer.name || "customer"}.xls`,
@@ -155,8 +155,18 @@ export const buildReportAttachment = async ({ customer = {}, summary = {}, suppo
   };
 };
 // buildPerformanceExcelAttachment({ filters, summary, tickets, user: userDetails })
-export const buildPerformanceExcelAttachment = async ({ filters = {}, summary = {}, tickets = [], user = {} }) => {
-  const userName = user.name || user.userName || user.email || filters.user_name || "Selected User";
+export const buildPerformanceExcelAttachment = async ({
+  filters = {},
+  summary = {},
+  tickets = [],
+  user = {},
+}) => {
+  const userName =
+    user.name ||
+    user.userName ||
+    user.email ||
+    filters.user_name ||
+    "Selected User";
 
   const spreadsheetColumnCount = 9;
   const formatResolutionDuration = (ticket = {}) => {
@@ -166,55 +176,49 @@ export const buildPerformanceExcelAttachment = async ({ filters = {}, summary = 
     return `${Math.floor(totalSeconds / 60)} min ${totalSeconds % 60} sec`;
   };
   const details = {
-    'User Name': filters.user_name || '-',
-    'Order By': filters.order_by || '-',
-    'Order': filters.order || '-',
-    'From Date': filters.from_date || '-',
-    'To Date': filters.to_date || '-',
-  }
+    "User Name": filters.user_name || "-",
+    "Order By": filters.order_by || "-",
+    Order: filters.order || "-",
+    "From Date": filters.from_date || "-",
+    "To Date": filters.to_date || "-",
+  };
   const summaryDetails = {
-    "Assigned": summary.assigned || 0,
-    "Generated": summary.generated || 0,
-    "Closed": summary.closed || 0,
-    "Pending": summary.pending || 0,
-    "Delegated": summary.delegated || 0,
-    "Overdue": summary.overdue || 0,
+    Assigned: summary.assigned || 0,
+    Generated: summary.generated || 0,
+    Closed: summary.closed || 0,
+    Pending: summary.pending || 0,
+    Delegated: summary.delegated || 0,
+    Overdue: summary.overdue || 0,
     "Productivity Score": summary.productivity_score || 0,
     "Avg Resolution Time": summary.avg_resolution_time || 0,
-  }
-  const htmlBody = await renderTemplate(
-    "userPerformanceReport",
-    "excel",
-    {
-      spreadsheetColumnCount,
-      reportTitle: "User Performance Report",
-      user: user,
-      spacerRow: await buildSheetSpacerRow(18, spreadsheetColumnCount),
-      summarySection: await buildSideBySideRows({
-        leftTitle: "Summary",
-        leftData: summaryDetails,
-        rightTitle: "Report Details",
-        rightData: details,
-        gapCols: 3,
-        labelColspan: 1,
-        valueColspan: 2,
-      }),
-      hasSupportRows: tickets.length > 0,
-      supportRows: tickets.map(
-        (row, index) => ({
-          srNo: index + 1,
-          customer_name: row.customer_name || "-",
-          created_date: formatDate(row.created_date) || "-",
-          ticket_priority: row.ticket_priority || "-",
-          ticket_status: row.ticket_status || "-",
-          assigned_date: formatDate(row.assigned_date) || "-",
-          due_date: formatDate(row.due_date) || "-",
-          call_direction: row.call_direction === "in" ? "Incomming" : "Outgoing",
-          resolution_time: formatResolutionDuration(row) || "-",
-        })
-      ),
-    }
-  );
+  };
+  const htmlBody = await renderTemplate("userPerformanceReport", "excel", {
+    spreadsheetColumnCount,
+    reportTitle: "User Performance Report",
+    user: user,
+    spacerRow: await buildSheetSpacerRow(18, spreadsheetColumnCount),
+    summarySection: await buildSideBySideRows({
+      leftTitle: "Summary",
+      leftData: summaryDetails,
+      rightTitle: "Report Details",
+      rightData: details,
+      gapCols: 3,
+      labelColspan: 1,
+      valueColspan: 2,
+    }),
+    hasSupportRows: tickets.length > 0,
+    supportRows: tickets.map((row, index) => ({
+      srNo: index + 1,
+      customer_name: row.customer_name || "-",
+      created_date: formatDate(row.created_date) || "-",
+      ticket_priority: row.ticket_priority || "-",
+      ticket_status: row.ticket_status || "-",
+      assigned_date: formatDate(row.assigned_date) || "-",
+      due_date: formatDate(row.due_date) || "-",
+      call_direction: row.call_direction === "in" ? "Incomming" : "Outgoing",
+      resolution_time: formatResolutionDuration(row) || "-",
+    })),
+  });
 
   return {
     filename: `Perfonrmance-Report-${filters.user_name || "User"}.xls`,
@@ -222,59 +226,58 @@ export const buildPerformanceExcelAttachment = async ({ filters = {}, summary = 
     contentType: "application/vnd.ms-excel",
   };
 };
-export const buildCustomerWiseExcelAttachment = async ({ company = {}, customers = [], filters = {}, summary = {} }) => {
+export const buildCustomerWiseExcelAttachment = async ({
+  company = {},
+  customers = [],
+  filters = {},
+  summary = {},
+}) => {
   const spreadsheetColumnCount = 9;
   const details = {
-    'Company ID': company.company_id || '-',
-    'Company Name': company.company_name || '-',
-    'From Date': filters.from_date || '-',
-    'To Date': filters.to_date || '-',
-  }
+    "Company ID": company.company_id || "-",
+    "Company Name": company.company_name || "-",
+    "From Date": filters.from_date || "-",
+    "To Date": filters.to_date || "-",
+  };
   const summaryDetails = {
     "Total Customers": summary.total_customers || 0,
     "Total Tickets": summary.total_tickets || 0,
     "Customer With Tickets": summary.customers_with_tickets || 0,
     "Customer Without Tickets": summary.customers_without_tickets || 0,
-    "Open": summary.open_tickets || 0,
-    "Closed": summary.closed_tickets || 0,
+    Open: summary.open_tickets || 0,
+    Closed: summary.closed_tickets || 0,
     "In Progress": summary.in_progress_tickets || 0,
-    "Overdue": summary.overdue_tickets || 0,
-  }
-  const htmlBody = await renderTemplate(
-    "customerwiseReport",
-    "excel",
-    {
-      spreadsheetColumnCount,
-      reportTitle: "Customer Wise Report",
-      spacerRow: await buildSheetSpacerRow(18, spreadsheetColumnCount),
-      summarySection: await buildSideBySideRows({
-        leftTitle: "Summary",
-        leftData: summaryDetails,
-        rightTitle: "Report Details",
-        rightData: details,
-        gapCols: 3,
-        labelColspan: 1,
-        valueColspan: 2,
-      }),
-      hasSupportRows: customers.length > 0,
-      supportRows: customers.map(
-        (row, index) => ({
-          srNo: index + 1,
-          customer_name: row.customer_name || "-",
-          contact_person: row.contact_person || "-",
-          mobile_no: row.mobile_no || "-",
-          total_tickets: row.total_tickets || "0",
-          open_tickets: row.open_tickets || "0",
-          in_progress_tickets: row.in_progress_tickets || "0",
-          closed_tickets: row.closed_tickets || "0",
-          overdue_tickets: row.overdue_tickets || "0",
-          last_ticket_no: row.last_ticket_no || "-",
-          last_ticket_status: row.last_ticket_status || "-",
-          last_ticket_date: formatDate(row.last_ticket_date) || "-",
-        })
-      ),
-    }
-  );
+    Overdue: summary.overdue_tickets || 0,
+  };
+  const htmlBody = await renderTemplate("customerwiseReport", "excel", {
+    spreadsheetColumnCount,
+    reportTitle: "Customer Wise Report",
+    spacerRow: await buildSheetSpacerRow(18, spreadsheetColumnCount),
+    summarySection: await buildSideBySideRows({
+      leftTitle: "Summary",
+      leftData: summaryDetails,
+      rightTitle: "Report Details",
+      rightData: details,
+      gapCols: 3,
+      labelColspan: 1,
+      valueColspan: 2,
+    }),
+    hasSupportRows: customers.length > 0,
+    supportRows: customers.map((row, index) => ({
+      srNo: index + 1,
+      customer_name: row.customer_name || "-",
+      contact_person: row.contact_person || "-",
+      mobile_no: row.mobile_no || "-",
+      total_tickets: row.total_tickets || "0",
+      open_tickets: row.open_tickets || "0",
+      in_progress_tickets: row.in_progress_tickets || "0",
+      closed_tickets: row.closed_tickets || "0",
+      overdue_tickets: row.overdue_tickets || "0",
+      last_ticket_no: row.last_ticket_no || "-",
+      last_ticket_status: row.last_ticket_status || "-",
+      last_ticket_date: formatDate(row.last_ticket_date) || "-",
+    })),
+  });
 
   return {
     filename: `Customer-wise-report${company.company_name ? "-" + company.company_name : ""}.xls`,

@@ -15,21 +15,26 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const app = express();
 app.use(express.static("public"));
-console.log("Allowed Origin : ", env.allowedOrigins);
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || env.allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    return callback(new Error("Not allowed by CORS"));
-  },
-  credentials: true,
-  exposedHeaders: ["Content-Disposition", "Content-Type", "Content-Length"],
-}));
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || env.allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+    exposedHeaders: ["Content-Disposition", "Content-Type", "Content-Length"],
+  }),
+);
 
-morgan.token("ip", (req) => { return req.ip; });
+morgan.token("ip", (req) => {
+  return req.ip;
+});
 
-app.use(morgan(":ip :method :url :status :res[content-length] - :response-time ms"));
+app.use(
+  morgan(":ip :method :url :status :res[content-length] - :response-time ms"),
+);
 app.use(cookieParser());
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true, limit: "20mb" }));
@@ -42,20 +47,23 @@ app.use(
     cookie: {
       httpOnly: true,
       secure: false,
-      maxAge: 2 * 60 * 60 * 1000
-    }
-  })
+      maxAge: 2 * 60 * 60 * 1000,
+    },
+  }),
 );
 app.get("/health", (req, res) => {
   res.json({
     status: "ok",
     app: env.appName,
     legacyRoot: legacyConfig.legacyRoot,
-    migratedControllers: ["login"]
+    migratedControllers: ["login"],
   });
 });
-app.use("/uploads", express.static(path.resolve(__dirname, "..", "..", legacyConfig.uploadsDir)));
-app.use('/api/v1/', routes);
+app.use(
+  "/uploads",
+  express.static(path.resolve(__dirname, "..", "..", legacyConfig.uploadsDir)),
+);
+app.use("/api/v1/", routes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

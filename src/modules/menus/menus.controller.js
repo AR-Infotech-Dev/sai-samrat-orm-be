@@ -1,3 +1,6 @@
+import { getSidebarMenus } from "./menus.access.service.js";
+import { toMenuResponse } from "./menuHierarchy.js";
+import * as MenuModel from "./menus.model.js";
 import * as CommonModel from "#shared/models/common.model.js";
 import { successResponse, failureResponse } from "#shared/utils/apiResponse.js";
 import { prepareFilterData } from "#shared/utils/filter.builder.js";
@@ -23,11 +26,10 @@ const custom_columns = {
     key2: "adminID",
   },
 };
-
-// =============================================
-// VALIDATION
-// =============================================
 const menuValidationRules = {
+  parent_menu_id: { label: "Parent Menu", type: "number" },
+  is_parent: { label: "Parent Menu", type: "raw" },
+  parent_id: { label: "Parent ID", type: "number", min: 0 },
   menu_name: { label: "Menu Name", required: true },
   table_name: { label: "Table Name" },
   module_name: { label: "Module Name" },
@@ -55,7 +57,7 @@ export const list = async (req, res) => {
 
     // const limit = 10;
     const limit = env.perPage;
-    
+
     const currentPage = Number(page) || 1;
     const start = (currentPage - 1) * limit;
 
@@ -65,7 +67,7 @@ export const list = async (req, res) => {
       other: {
         orderBy,
         order,
-        searchColumns: ["menuName", "module_name", "menuLink"],
+        searchColumns: ["menu_name", "module_name", "menu_link"],
       },
       default_columns,
       custom_columns,
@@ -111,7 +113,7 @@ export const list = async (req, res) => {
       code: 1004,
       httpStatus: 200,
       data: {
-        data: menuList,
+        data: menuList.map(toMenuResponse),
         pagination: {
           total,
           page: currentPage,
@@ -125,96 +127,23 @@ export const list = async (req, res) => {
   } catch (error) {
     return failureResponse(res, {
       code: 2008,
-      httpStatus: 500,
+      httpStatus: error.status || 500,
       message: error.message,
     });
   }
 };
 export const menulist = async (req, res) => {
   try {
-    const {
-      page = 1,
-      searchText = "",
-      getAll = "N",
-      orderBy = "menu_index",
-      order = "ASC",
-      filters = [],
-    } = req.body;
-
-    // const limit = 10;
-    const limit = env.perPage;
-
-    const currentPage = Number(page) || 1;
-    const start = (currentPage - 1) * limit;
-
-    const filterData = prepareFilterData({
-      filters,
-      searchText,
-      other: {
-        orderBy,
-        order,
-        searchColumns: ["menuName", "module_name", "menuLink"],
-      },
-      default_columns,
-      custom_columns,
-    });
-
-    const { select, where, values, join, other } = filterData;
-
-    const total = await CommonModel.getCountsByParameter({
-      table: MODULE_TABLE,
-      where,
-      values,
-      join,
-      other,
-    });
-
-    const totalPages = Math.ceil(total / limit);
-    const end = Math.min(start + limit, total);
-
-    let menuList = [];
-    
-    if (getAll === "Y") {
-      menuList = await CommonModel.GetMasterListDetails({
-        select,
-        table: MODULE_TABLE,
-        where,
-        values,
-        join,
-        other,
-      });
-    } else {
-      menuList = await CommonModel.GetMasterListDetails({
-        select,
-        table: MODULE_TABLE,
-        where,
-        values,
-        limit,
-        start,
-        join,
-        other,
-      });
-    }
-
+    const data = await getSidebarMenus(req.user);
     return successResponse(res, {
       code: 1004,
       httpStatus: 200,
-      data: {
-        data: menuList,
-        pagination: {
-          total,
-          page: currentPage,
-          limit,
-          totalPages,
-          start: total === 0 ? 0 : start + 1,
-          end,
-        },
-      },
+      data: { data },
     });
   } catch (error) {
     return failureResponse(res, {
       code: 2008,
-      httpStatus: 500,
+      httpStatus: error.status || 500,
       message: error.message,
     });
   }
@@ -229,7 +158,6 @@ export const getMenuDetails = async (req, res) => {
     const { id: menu_id = null } = req.params;
 
     switch (method) {
-
       // ================= CREATE =================
       case "PUT": {
         const validation = validateBody(req.body, menuValidationRules);
@@ -244,7 +172,7 @@ export const getMenuDetails = async (req, res) => {
         data.created_by = req.user.adminID;
         data.created_date = toMysqlDateTime();
 
-        const result = await CommonModel.saveMasterDetails({ table: MODULE_TABLE, data, });
+        const result = await MenuModel.saveMenu(data);
 
         return successResponse(res, {
           code: 1001,
@@ -276,11 +204,7 @@ export const getMenuDetails = async (req, res) => {
         data.modified_by = req.user.adminID;
         data.modified_date = toMysqlDateTime();
 
-        await CommonModel.updateMasterDetails({
-          table: MODULE_TABLE,
-          data,
-          where: { menu_id },
-        });
+        await MenuModel.saveMenu(data, menu_id);
 
         return successResponse(res, {
           code: 1002,
@@ -298,11 +222,9 @@ export const getMenuDetails = async (req, res) => {
           });
         }
 
-        const details = await CommonModel.getMasterDetails(
-          MODULE_TABLE,
-          "*",
-          { menu_id }
-        );
+        const details = await CommonModel.getMasterDetails(MODULE_TABLE, "*", {
+          menu_id,
+        });
 
         if (!details.length) {
           return failureResponse(res, {
@@ -315,7 +237,7 @@ export const getMenuDetails = async (req, res) => {
           code: 1004,
           httpStatus: 200,
           data: {
-            data: details[0],
+            data: toMenuResponse(details[0]),
           },
         });
       }
@@ -326,11 +248,11 @@ export const getMenuDetails = async (req, res) => {
           httpStatus: 405,
         });
     }
-
   } catch (error) {
+    console.log(error);
     return failureResponse(res, {
       code: 2008,
-      httpStatus: 500,
+      httpStatus: error.status || 500,
       message: error.message,
     });
   }
@@ -359,21 +281,17 @@ export const changeStatus = async (req, res) => {
       });
     }
 
-    await CommonModel.deleteMasterDetails({
-      table: MODULE_TABLE,
-      where: { menu_id: ids },
-    });
+    await MenuModel.deleteMenus(ids);
 
     return successResponse(res, {
       code: 1003,
       httpStatus: 200,
       data: [],
     });
-
   } catch (error) {
     return failureResponse(res, {
       code: 2008,
-      httpStatus: 500,
+      httpStatus: error.status || 500,
       message: error.message,
     });
   }
@@ -382,25 +300,21 @@ export const changeStatus = async (req, res) => {
 export const updatePositions = async (req, res) => {
   try {
     const { positions = [] } = req.body;
-    
-    await CommonModel.updateMenuPositions({
-      table: MODULE_TABLE,
-      positions,
-    });
+
+    await MenuModel.savePositions(positions, req.user.adminID);
 
     return successResponse(res, {
       code: 1002,
       httpStatus: 200,
       data: [],
     });
-
   } catch (error) {
-    console.log(error);
-    
+    console.error(error);
+
     return failureResponse(res, {
       code: 2008,
-      httpStatus: 500,
+      httpStatus: error.status || 500,
       message: error.message,
     });
   }
-}
+};

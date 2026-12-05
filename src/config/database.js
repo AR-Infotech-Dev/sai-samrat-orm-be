@@ -14,8 +14,8 @@ export function getDbPool() {
       waitForConnections: true,
       connectionLimit: 10,
       namedPlaceholders: true,
-      timezone: '+05:30',
-      dateStrings: true
+      timezone: "+05:30",
+      dateStrings: true,
     });
   }
 

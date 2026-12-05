@@ -2,17 +2,36 @@ import * as CommonModel from "#shared/models/common.model.js";
 import { DB_PREFIX, query } from "#config/database.js";
 import { MODULE_TABLE } from "./customer.constants.js";
 
-export const getCustomerById = (customerId) => CommonModel.getMasterDetails(MODULE_TABLE, "*", { customer_id: customerId });
+export const getCustomerById = (customerId) =>
+  CommonModel.getMasterDetails(MODULE_TABLE, "*", { customer_id: customerId });
 
-export const createCustomer = (data) => CommonModel.saveMasterDetails({ table: MODULE_TABLE, data, });
+export const createCustomer = (data) =>
+  CommonModel.saveMasterDetails({ table: MODULE_TABLE, data });
 
-export const updateCustomer = (customerId, data) => CommonModel.updateMasterDetails({ table: MODULE_TABLE, data, where: { customer_id: customerId }, });
+export const updateCustomer = (customerId, data) =>
+  CommonModel.updateMasterDetails({
+    table: MODULE_TABLE,
+    data,
+    where: { customer_id: customerId },
+  });
 
-export const deleteCustomers = (ids = []) => CommonModel.deleteMasterDetails({ table: MODULE_TABLE, where: { customer_id: ids }, });
+export const deleteCustomers = (ids = []) =>
+  CommonModel.deleteMasterDetails({
+    table: MODULE_TABLE,
+    where: { customer_id: ids },
+  });
 
-export const getCustomerContacts = (customerId) => CommonModel.getMasterDetails("customer_contacts", "name, mobile_no ,email, department, designation, is_primary", { customer_id: customerId });
+export const getCustomerContacts = (customerId) =>
+  CommonModel.getMasterDetails(
+    "customer_contacts",
+    "name, mobile_no ,email, department, designation, is_primary",
+    { customer_id: customerId },
+  );
 
-export const findCustomerContactByMobile = async ({ customerId, mobileNo } = {}) => {
+export const findCustomerContactByMobile = async ({
+  customerId,
+  mobileNo,
+} = {}) => {
   if (!customerId || !mobileNo) return null;
 
   const rows = await query(
@@ -29,8 +48,14 @@ export const findCustomerContactByMobile = async ({ customerId, mobileNo } = {})
   return rows[0] || null;
 };
 
-export const createCustomerContactIfMissing = async ({ customerId, contact = {}, user = {} } = {}) => {
-  const mobileNo = String(contact.mobile_no || contact.contact_no || "").replace(/\D/g, "");
+export const createCustomerContactIfMissing = async ({
+  customerId,
+  contact = {},
+  user = {},
+} = {}) => {
+  const mobileNo = String(
+    contact.mobile_no || contact.contact_no || "",
+  ).replace(/\D/g, "");
   const name = String(contact.name || contact.contact_person || "").trim();
 
   if (!customerId || !mobileNo || !name) {
@@ -75,10 +100,17 @@ const parseStoredCustomerProducts = (value) => {
   }
 };
 
-export const findCustomerProductSerialConflicts = async ({ serialNumbers = [], excludeCustomerId = null } = {}) => {
+export const findCustomerProductSerialConflicts = async ({
+  serialNumbers = [],
+  excludeCustomerId = null,
+} = {}) => {
   const serialSet = new Set(
     serialNumbers
-      .map((serial) => String(serial || "").trim().toLowerCase())
+      .map((serial) =>
+        String(serial || "")
+          .trim()
+          .toLowerCase(),
+      )
       .filter(Boolean),
   );
 
@@ -96,25 +128,34 @@ export const findCustomerProductSerialConflicts = async ({ serialNumbers = [], e
   const conflicts = [];
 
   rows.forEach((customer) => {
-    parseStoredCustomerProducts(customer.customer_products).forEach((product) => {
-      const serial = String(product?.serial_number || "").trim();
+    parseStoredCustomerProducts(customer.customer_products).forEach(
+      (product) => {
+        const serial = String(product?.serial_number || "").trim();
 
-      if (serial && serialSet.has(serial.toLowerCase())) {
-        conflicts.push({
-          serial_number: serial,
-          customer_id: customer.customer_id,
-          customer_name: customer.name,
-          product_name: product?.product_name || "",
-        });
-      }
-    });
+        if (serial && serialSet.has(serial.toLowerCase())) {
+          conflicts.push({
+            serial_number: serial,
+            customer_id: customer.customer_id,
+            customer_name: customer.name,
+            product_name: product?.product_name || "",
+          });
+        }
+      },
+    );
   });
 
   return conflicts;
 };
 
-export const replaceCustomerContacts = async ({ customerId, contacts = [], user = {} }) => {
-  await CommonModel.deleteMasterDetails({ table: "customer_contacts", where: { customer_id: customerId } });
+export const replaceCustomerContacts = async ({
+  customerId,
+  contacts = [],
+  user = {},
+}) => {
+  await CommonModel.deleteMasterDetails({
+    table: "customer_contacts",
+    where: { customer_id: customerId },
+  });
 
   if (!contacts.length) {
     return 0;
@@ -152,7 +193,11 @@ export const getCustomerTableColumns = async () => {
   return new Set(rows.map((row) => row.Field));
 };
 
-export const findCustomerByNameAndEmail = async ({ name = "", email = "", company_id = null } = {}) => {
+export const findCustomerByNameAndEmail = async ({
+  name = "",
+  email = "",
+  company_id = null,
+} = {}) => {
   if (!name || !email) return null;
 
   const rows = await query(
@@ -174,9 +219,17 @@ export const findCustomerByNameAndEmail = async ({ name = "", email = "", compan
   return rows[0] || null;
 };
 
-const buildDuplicateKey = ({ name = "", email = "", company_id = null } = {}) => {
-  const normalizedName = String(name || "").trim().toLowerCase();
-  const normalizedEmail = String(email || "").trim().toLowerCase();
+const buildDuplicateKey = ({
+  name = "",
+  email = "",
+  company_id = null,
+} = {}) => {
+  const normalizedName = String(name || "")
+    .trim()
+    .toLowerCase();
+  const normalizedEmail = String(email || "")
+    .trim()
+    .toLowerCase();
 
   if (!normalizedName || !normalizedEmail) return "";
   return `${company_id ?? "no-company"}::${normalizedName}::${normalizedEmail}`;
@@ -186,8 +239,12 @@ export const findExistingCustomerDuplicateKeys = async (customers = []) => {
   const keys = new Set();
   const candidates = customers
     .map((customer) => ({
-      name: String(customer.name || "").trim().toLowerCase(),
-      email: String(customer.email || "").trim().toLowerCase(),
+      name: String(customer.name || "")
+        .trim()
+        .toLowerCase(),
+      email: String(customer.email || "")
+        .trim()
+        .toLowerCase(),
       company_id: customer.company_id ?? null,
     }))
     .filter((customer) => customer.name && customer.email);
@@ -198,7 +255,9 @@ export const findExistingCustomerDuplicateKeys = async (customers = []) => {
     const params = [];
 
     batch.forEach((customer) => {
-      whereParts.push("(LOWER(TRIM(name)) = ? AND LOWER(TRIM(email)) = ? AND company_id <=> ?)");
+      whereParts.push(
+        "(LOWER(TRIM(name)) = ? AND LOWER(TRIM(email)) = ? AND company_id <=> ?)",
+      );
       params.push(customer.name, customer.email, customer.company_id);
     });
 
@@ -232,7 +291,9 @@ export const createCustomersBulk = async (customers = [], chunkSize = 500) => {
     const columns = Object.keys(batch[0] || {});
     const rowPlaceholder = `(${columns.map(() => "?").join(",")})`;
     const placeholders = batch.map(() => rowPlaceholder).join(",");
-    const values = batch.flatMap((customer) => columns.map((column) => customer[column] ?? null));
+    const values = batch.flatMap((customer) =>
+      columns.map((column) => customer[column] ?? null),
+    );
 
     if (!columns.length || !values.length) continue;
 

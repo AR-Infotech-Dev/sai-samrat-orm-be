@@ -6,9 +6,9 @@ export const generateToken = (user) => {
     {
       adminID: user.adminID,
       name: user.name,
-      roleID: user.roleID
+      roleID: user.roleID,
     },
     jwtSecret,
-    { expiresIn: jwtExpire }
+    { expiresIn: jwtExpire },
   );
 };

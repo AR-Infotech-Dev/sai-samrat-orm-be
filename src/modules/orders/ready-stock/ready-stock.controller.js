@@ -232,7 +232,14 @@ const toNumber = (value, fallback = 0) => {
 
 const getPaginationMeta = ({ total, page, limit, start }) => {
   const totalPages = Math.ceil(total / limit);
-  return { total, page, limit, totalPages, start: total === 0 ? 0 : start + 1, end: Math.min(start + limit, total) };
+  return {
+    total,
+    page,
+    limit,
+    totalPages,
+    start: total === 0 ? 0 : start + 1,
+    end: Math.min(start + limit, total),
+  };
 };
 
 const getReadyStockAggregateByOrderIds = async (orderIds = []) => {
@@ -260,7 +267,7 @@ const getReadyStockAggregateByOrderIds = async (orderIds = []) => {
      LEFT JOIN (SELECT di.production_note_item_id, COALESCE(SUM(di.dispatch_qty), 0) AS dispatched_qty FROM ${DB_PREFIX}${DISPATCH_ITEMS_TABLE} di INNER JOIN ${DB_PREFIX}${DISPATCH_TABLE} d ON di.dispatch_id = d.dispatch_id WHERE di.status <> 'delete' AND d.status <> 'delete' AND d.dispatch_status <> 'cancelled' GROUP BY di.production_note_item_id) dd ON oi.production_note_item_id = dd.production_note_item_id
      WHERE oi.status <> 'delete' AND oi.production_note_id IN (${placeholders})
      GROUP BY oi.production_note_id`,
-    orderIds
+    orderIds,
   );
 
   return rows.reduce((acc, row) => {
@@ -271,7 +278,14 @@ const getReadyStockAggregateByOrderIds = async (orderIds = []) => {
 
 export const list = async (req, res) => {
   try {
-    const { page = 1, searchText = "", getAll = "N", orderBy = "expected_delivery_date", order = "ASC", filters = [] } = req.body || {};
+    const {
+      page = 1,
+      searchText = "",
+      getAll = "N",
+      orderBy = "expected_delivery_date",
+      order = "ASC",
+      filters = [],
+    } = req.body || {};
     const limit = env.perPage;
     const currentPage = Number(page) || 1;
     const start = (currentPage - 1) * limit;
@@ -288,38 +302,80 @@ export const list = async (req, res) => {
     where.push("t.status <> 'delete'");
     where.push("t.production_note_status IN ('production','ready','dispatch')");
     other.freeTextSearch = searchText;
-    other.searchColumns = ["t.production_note_no", "t.brand", "cu.name", "sp.name"];
+    other.searchColumns = [
+      "t.production_note_no",
+      "t.brand",
+      "cu.name",
+      "sp.name",
+    ];
 
     // if (!isSuperAdmin(req.user) && req.user.company_id) {
     //   where.push("t.company_id = ?");
     //   values.push(req.user.company_id);
     // }
 
-    const total = await CommonModel.getCountsByParameter({ table: MODULE_TABLE, where, values, join, other });
-    const orderList = await CommonModel.GetMasterListDetails({ select, table: MODULE_TABLE, where, values, limit: getAll === "Y" ? "" : limit, start, join, other });
-    const aggregateMap = await getReadyStockAggregateByOrderIds(orderList.map((row) => row.production_note_id).filter(Boolean));
+    const total = await CommonModel.getCountsByParameter({
+      table: MODULE_TABLE,
+      where,
+      values,
+      join,
+      other,
+    });
+    const orderList = await CommonModel.GetMasterListDetails({
+      select,
+      table: MODULE_TABLE,
+      where,
+      values,
+      limit: getAll === "Y" ? "" : limit,
+      start,
+      join,
+      other,
+    });
+    const aggregateMap = await getReadyStockAggregateByOrderIds(
+      orderList.map((row) => row.production_note_id).filter(Boolean),
+    );
 
     const rows = orderList.map((row) => ({
       ...row,
       total_items: aggregateMap[row.production_note_id]?.total_items || 0,
-      item_total_qty: aggregateMap[row.production_note_id]?.production_note_qty || 0,
-      planning_ready_qty: aggregateMap[row.production_note_id]?.planning_ready_qty || 0,
+      item_total_qty:
+        aggregateMap[row.production_note_id]?.production_note_qty || 0,
+      planning_ready_qty:
+        aggregateMap[row.production_note_id]?.planning_ready_qty || 0,
       produced_qty: aggregateMap[row.production_note_id]?.produced_qty || 0,
       procured_qty: aggregateMap[row.production_note_id]?.procured_qty || 0,
-      total_ready_qty: aggregateMap[row.production_note_id]?.total_ready_qty || 0,
+      total_ready_qty:
+        aggregateMap[row.production_note_id]?.total_ready_qty || 0,
       dispatched_qty: aggregateMap[row.production_note_id]?.dispatched_qty || 0,
-      available_dispatch_qty: aggregateMap[row.production_note_id]?.available_dispatch_qty || 0,
-      pending_qty: aggregateMap[row.production_note_id]?.pending_qty || row.total_production_note_qty || 0,
-      ready_stock_status: aggregateMap[row.production_note_id]?.ready_stock_status || "not_ready",
+      available_dispatch_qty:
+        aggregateMap[row.production_note_id]?.available_dispatch_qty || 0,
+      pending_qty:
+        aggregateMap[row.production_note_id]?.pending_qty ||
+        row.total_production_note_qty ||
+        0,
+      ready_stock_status:
+        aggregateMap[row.production_note_id]?.ready_stock_status || "not_ready",
     }));
 
     return successResponse(res, {
       code: 1004,
       httpStatus: 200,
-      data: { data: rows, pagination: getPaginationMeta({ total, page: currentPage, limit, start }) },
+      data: {
+        data: rows,
+        pagination: getPaginationMeta({
+          total,
+          page: currentPage,
+          limit,
+          start,
+        }),
+      },
     });
   } catch (error) {
-    return failureResponse(res, { code: 2008, httpStatus: 500, message: error.message });
+    return failureResponse(res, {
+      code: 2008,
+      httpStatus: 500,
+      message: error.message,
+    });
   }
 };
 
@@ -330,11 +386,28 @@ export const getDetails = async (req, res) => {
 
     const where = { production_note_id: orderId };
     // if (!isSuperAdmin(req.user) && req.user.company_id) where.company_id = req.user.company_id;
-    const orderRows = await CommonModel.getMasterDetails(MODULE_TABLE, "*", where);
-    const orderDetails = orderRows.find((row) => row.status !== "delete" && ["production", "ready", "dispatch"].includes(row.production_note_status));
-    if (!orderDetails) return failureResponse(res, { code: 2004, httpStatus: 404 });
+    const orderRows = await CommonModel.getMasterDetails(
+      MODULE_TABLE,
+      "*",
+      where,
+    );
+    const orderDetails = orderRows.find(
+      (row) =>
+        row.status !== "delete" &&
+        ["production", "ready", "dispatch"].includes(
+          row.production_note_status,
+        ),
+    );
+    if (!orderDetails)
+      return failureResponse(res, { code: 2004, httpStatus: 404 });
 
-    const customerRows = orderDetails.customer_id ? await CommonModel.getMasterDetails("customer", "name AS customer_name, mobile_no AS customer_mobile, email AS customer_email", { customer_id: orderDetails.customer_id }) : [];
+    const customerRows = orderDetails.customer_id
+      ? await CommonModel.getMasterDetails(
+          "customer",
+          "name AS customer_name, mobile_no AS customer_mobile, email AS customer_email",
+          { customer_id: orderDetails.customer_id },
+        )
+      : [];
 
     const items = await query(
       `SELECT oi.production_note_item_id, oi.production_note_id, oi.company_id, oi.product_id,
@@ -364,12 +437,20 @@ export const getDetails = async (req, res) => {
        LEFT JOIN (SELECT di.production_note_item_id, COALESCE(SUM(di.dispatch_qty), 0) AS dispatched_qty FROM ${DB_PREFIX}${DISPATCH_ITEMS_TABLE} di INNER JOIN ${DB_PREFIX}${DISPATCH_TABLE} d ON di.dispatch_id = d.dispatch_id WHERE di.status <> 'delete' AND d.status <> 'delete' AND d.dispatch_status <> 'cancelled' GROUP BY di.production_note_item_id) dd ON oi.production_note_item_id = dd.production_note_item_id
        WHERE oi.production_note_id = ? AND oi.status <> 'delete'
        ORDER BY oi.production_note_item_id ASC`,
-      [orderId]
+      [orderId],
     );
 
-    return successResponse(res, { code: 1004, httpStatus: 200, data: { data: { ...orderDetails, ...(customerRows[0] || {}), items } } });
+    return successResponse(res, {
+      code: 1004,
+      httpStatus: 200,
+      data: { data: { ...orderDetails, ...(customerRows[0] || {}), items } },
+    });
   } catch (error) {
-    return failureResponse(res, { code: 2008, httpStatus: 500, message: error.message });
+    return failureResponse(res, {
+      code: 2008,
+      httpStatus: 500,
+      message: error.message,
+    });
   }
 };
 

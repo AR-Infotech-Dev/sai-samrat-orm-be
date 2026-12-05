@@ -8,7 +8,7 @@ const SUPPORTED_CURRENCIES = ["INR", "USD", "EUR", "GBP", "JPY"];
 const currencyCodeMap = {
   "₹": "INR",
   INR: "INR",
-  "$": "USD",
+  $: "USD",
   USD: "USD",
   "€": "EUR",
   EUR: "EUR",
@@ -27,8 +27,15 @@ const getTodayInIndia = () =>
   }).format(new Date());
 
 export const normalizeCurrencyCode = (currency = BASE_CURRENCY) => {
-  const normalized = String(currency || BASE_CURRENCY).trim().toUpperCase();
-  return currencyCodeMap[normalized] || currencyCodeMap[currency] || normalized || BASE_CURRENCY;
+  const normalized = String(currency || BASE_CURRENCY)
+    .trim()
+    .toUpperCase();
+  return (
+    currencyCodeMap[normalized] ||
+    currencyCodeMap[currency] ||
+    normalized ||
+    BASE_CURRENCY
+  );
 };
 
 const ensureExchangeRateTable = async () => {
@@ -62,10 +69,12 @@ const readTodaysRates = async (currencies = []) => {
         AND rate_date = ?
         AND target_currency IN (${placeholders})
     `,
-    [BASE_CURRENCY, getTodayInIndia(), ...currencies]
+    [BASE_CURRENCY, getTodayInIndia(), ...currencies],
   );
 
-  return Object.fromEntries(rows.map((row) => [row.target_currency, Number(row.exchange_rate)]));
+  return Object.fromEntries(
+    rows.map((row) => [row.target_currency, Number(row.exchange_rate)]),
+  );
 };
 
 const readLatestFallbackRates = async (currencies = []) => {
@@ -83,7 +92,7 @@ const readLatestFallbackRates = async (currencies = []) => {
         ORDER BY rate_date DESC, fetched_at DESC
         LIMIT 1
       `,
-      [BASE_CURRENCY, currency]
+      [BASE_CURRENCY, currency],
     );
     if (rows[0]) result[currency] = Number(rows[0].exchange_rate);
   }
@@ -91,7 +100,9 @@ const readLatestFallbackRates = async (currencies = []) => {
 };
 
 const fetchLiveRates = async (currencies = []) => {
-  const response = await fetch(`https://${PROVIDER}/v6/latest/${BASE_CURRENCY}`);
+  const response = await fetch(
+    `https://${PROVIDER}/v6/latest/${BASE_CURRENCY}`,
+  );
   if (!response.ok) {
     throw new Error(`Currency provider failed with HTTP ${response.status}`);
   }
@@ -105,7 +116,8 @@ const fetchLiveRates = async (currencies = []) => {
   await ensureExchangeRateTable();
 
   for (const currency of currencies) {
-    const rate = currency === BASE_CURRENCY ? 1 : Number(providerRates[currency]);
+    const rate =
+      currency === BASE_CURRENCY ? 1 : Number(providerRates[currency]);
     if (!Number.isFinite(rate) || rate <= 0) continue;
 
     rates[currency] = rate;
@@ -120,22 +132,48 @@ const fetchLiveRates = async (currencies = []) => {
           fetched_at = VALUES(fetched_at),
           response_json = VALUES(response_json)
       `,
-      [BASE_CURRENCY, currency, today, rate, PROVIDER, fetchedAt, JSON.stringify({ result: payload?.result, time_last_update_utc: payload?.time_last_update_utc })]
+      [
+        BASE_CURRENCY,
+        currency,
+        today,
+        rate,
+        PROVIDER,
+        fetchedAt,
+        JSON.stringify({
+          result: payload?.result,
+          time_last_update_utc: payload?.time_last_update_utc,
+        }),
+      ],
     );
   }
 
   return rates;
 };
 
-export const getExchangeRates = async (requestedCurrencies = SUPPORTED_CURRENCIES) => {
-  const currencies = [...new Set(requestedCurrencies.map(normalizeCurrencyCode).filter((currency) => SUPPORTED_CURRENCIES.includes(currency)))];
+export const getExchangeRates = async (
+  requestedCurrencies = SUPPORTED_CURRENCIES,
+) => {
+  const currencies = [
+    ...new Set(
+      requestedCurrencies
+        .map(normalizeCurrencyCode)
+        .filter((currency) => SUPPORTED_CURRENCIES.includes(currency)),
+    ),
+  ];
   if (!currencies.includes(BASE_CURRENCY)) currencies.unshift(BASE_CURRENCY);
 
   const cachedRates = await readTodaysRates(currencies);
-  const missingCurrencies = currencies.filter((currency) => !cachedRates[currency]);
+  const missingCurrencies = currencies.filter(
+    (currency) => !cachedRates[currency],
+  );
 
   if (!missingCurrencies.length) {
-    return { base: BASE_CURRENCY, date: getTodayInIndia(), rates: cachedRates, source: "cache" };
+    return {
+      base: BASE_CURRENCY,
+      date: getTodayInIndia(),
+      rates: cachedRates,
+      source: "cache",
+    };
   }
 
   try {
@@ -151,7 +189,9 @@ export const getExchangeRates = async (requestedCurrencies = SUPPORTED_CURRENCIE
     const rates = { ...cachedRates, ...fallbackRates, INR: 1 };
     const stillMissing = currencies.filter((currency) => !rates[currency]);
     if (stillMissing.length) {
-      throw new Error(`Unable to fetch exchange rate for ${stillMissing.join(", ")}`);
+      throw new Error(
+        `Unable to fetch exchange rate for ${stillMissing.join(", ")}`,
+      );
     }
 
     return {

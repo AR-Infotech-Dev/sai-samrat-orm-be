@@ -33,12 +33,26 @@ import {
 } from "./customer.utils.js";
 import * as XLSX from "xlsx";
 import { env } from "#config/env.js";
-import { buildCustomerWorkbook, isCustomerWorkbook } from "./customer-workbook.utils.js";
-import { buildCustomerExportWorkbook, importCustomerWorkbook } from "./customer-workbook.service.js";
+import {
+  buildCustomerWorkbook,
+  isCustomerWorkbook,
+} from "./customer-workbook.utils.js";
+import {
+  buildCustomerExportWorkbook,
+  importCustomerWorkbook,
+} from "./customer-workbook.service.js";
 
-const buildCustomerDuplicateKey = ({ name = "", email = "", company_id = null } = {}) => {
-  const normalizedName = String(name || "").trim().toLowerCase();
-  const normalizedEmail = String(email || "").trim().toLowerCase();
+const buildCustomerDuplicateKey = ({
+  name = "",
+  email = "",
+  company_id = null,
+} = {}) => {
+  const normalizedName = String(name || "")
+    .trim()
+    .toLowerCase();
+  const normalizedEmail = String(email || "")
+    .trim()
+    .toLowerCase();
 
   if (!normalizedName || !normalizedEmail) {
     return "";
@@ -52,7 +66,9 @@ const getDuplicateSerialNumbers = (products = []) => {
   const duplicates = new Set();
 
   products.forEach((product) => {
-    const serial = String(product?.serial_number || "").trim().toLowerCase();
+    const serial = String(product?.serial_number || "")
+      .trim()
+      .toLowerCase();
     if (!serial) return;
 
     if (seen.has(serial)) {
@@ -66,7 +82,10 @@ const getDuplicateSerialNumbers = (products = []) => {
   return [...duplicates];
 };
 
-const validateCustomerProductSerials = async ({ products = [], excludeCustomerId = null } = {}) => {
+const validateCustomerProductSerials = async ({
+  products = [],
+  excludeCustomerId = null,
+} = {}) => {
   const duplicateSerials = getDuplicateSerialNumbers(products);
 
   if (duplicateSerials.length) {
@@ -97,7 +116,14 @@ const validateCustomerProductSerials = async ({ products = [], excludeCustomerId
 // ======================================================
 export const list = async (req, res) => {
   try {
-    const { page = 1, searchText = "", getAll = "N", order_by = "created_date", order = "DESC", filters = [], } = req.body;
+    const {
+      page = 1,
+      searchText = "",
+      getAll = "N",
+      order_by = "created_date",
+      order = "DESC",
+      filters = [],
+    } = req.body;
     // const limit = env. 10;
     const limit = env.perPage;
     const currentPage = Number(page) || 1;
@@ -119,15 +145,37 @@ export const list = async (req, res) => {
     other.freeTextSearch = searchText;
     other.searchColumns = CUSTOMER_SEARCH_COLUMNS;
 
-    const total = await CommonModel.getCountsByParameter({ table: MODULE_TABLE, where, values, join, other, });
+    const total = await CommonModel.getCountsByParameter({
+      table: MODULE_TABLE,
+      where,
+      values,
+      join,
+      other,
+    });
     const totalPages = Math.ceil(total / limit);
     const end = Math.min(start + limit, total);
     let customerDetails = [];
 
     if (getAll === "Y") {
-      customerDetails = await CommonModel.GetMasterListDetails({ select, table: MODULE_TABLE, where, values, join, other, });
+      customerDetails = await CommonModel.GetMasterListDetails({
+        select,
+        table: MODULE_TABLE,
+        where,
+        values,
+        join,
+        other,
+      });
     } else {
-      customerDetails = await CommonModel.GetMasterListDetails({ select, table: MODULE_TABLE, where, values, limit, start, join, other, });
+      customerDetails = await CommonModel.GetMasterListDetails({
+        select,
+        table: MODULE_TABLE,
+        where,
+        values,
+        limit,
+        start,
+        join,
+        other,
+      });
     }
     return successResponse(res, {
       code: 1004,
@@ -171,7 +219,9 @@ export const getCustomerDetails = async (req, res) => {
           });
         }
         const data = validation.data;
-        const customerContacts = normalizeCustomerContacts(req.body.customer_contacts ?? req.body.contact_persons);
+        const customerContacts = normalizeCustomerContacts(
+          req.body.customer_contacts ?? req.body.contact_persons,
+        );
         delete data.product_ids;
         delete data.customer_contacts;
         delete data.contact_persons;
@@ -179,7 +229,11 @@ export const getCustomerDetails = async (req, res) => {
         data.company_id = data.company_id || null;
         data.created_date = toMysqlDateTime();
         const result = await createCustomer(data);
-        await replaceCustomerContacts({ customerId: result.insertId, contacts: customerContacts, user: req.user });
+        await replaceCustomerContacts({
+          customerId: result.insertId,
+          contacts: customerContacts,
+          user: req.user,
+        });
 
         return successResponse(res, {
           code: 1001,
@@ -208,7 +262,9 @@ export const getCustomerDetails = async (req, res) => {
         }
 
         const data = validation.data;
-        const customerContacts = normalizeCustomerContacts(req.body.customer_contacts ?? req.body.contact_persons);
+        const customerContacts = normalizeCustomerContacts(
+          req.body.customer_contacts ?? req.body.contact_persons,
+        );
         delete data.customer_id;
         delete data.customer_contacts;
         delete data.contact_persons;
@@ -224,7 +280,11 @@ export const getCustomerDetails = async (req, res) => {
           });
         }
 
-        await replaceCustomerContacts({ customerId: customer_id, contacts: customerContacts, user: req.user });
+        await replaceCustomerContacts({
+          customerId: customer_id,
+          contacts: customerContacts,
+          user: req.user,
+        });
 
         return successResponse(res, {
           code: 1002,
@@ -326,8 +386,14 @@ export const downloadImportTemplate = async (req, res) => {
   try {
     const buffer = buildCustomerWorkbook({ template: true });
 
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", "attachment; filename=customer-import-template.xlsx");
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=customer-import-template.xlsx",
+    );
     return res.send(buffer);
   } catch (error) {
     return failureResponse(res, {
@@ -350,14 +416,26 @@ export const importCustomers = async (req, res) => {
       });
     }
 
-    const workbook = XLSX.read(req.file.buffer, { type: "buffer", cellDates: true });
+    const workbook = XLSX.read(req.file.buffer, {
+      type: "buffer",
+      cellDates: true,
+    });
     if (isCustomerWorkbook(workbook)) {
-      const dryRun = String(req.body?.mode || "commit").toLowerCase() === "preview";
-      const result = await importCustomerWorkbook({ workbook, user: req.user, dryRun });
+      const dryRun =
+        String(req.body?.mode || "commit").toLowerCase() === "preview";
+      const result = await importCustomerWorkbook({
+        workbook,
+        user: req.user,
+        dryRun,
+      });
       return successResponse(res, {
         code: dryRun ? 1004 : 1001,
         httpStatus: 200,
-        message: dryRun ? "Import preview generated." : (result.inserted || result.updated ? "Customer workbook imported successfully." : "No customer changes imported."),
+        message: dryRun
+          ? "Import preview generated."
+          : result.inserted || result.updated
+            ? "Customer workbook imported successfully."
+            : "No customer changes imported.",
         data: result,
       });
     }
@@ -365,8 +443,17 @@ export const importCustomers = async (req, res) => {
       return successResponse(res, {
         code: 1004,
         httpStatus: 200,
-        message: "Legacy single-sheet file detected. Apply Changes will use the legacy insert-only import.",
-        data: { inserted: 0, updated: 0, unchanged: 0, skipped: 0, errors: [], preview: true, legacy: true },
+        message:
+          "Legacy single-sheet file detected. Apply Changes will use the legacy insert-only import.",
+        data: {
+          inserted: 0,
+          updated: 0,
+          unchanged: 0,
+          skipped: 0,
+          errors: [],
+          preview: true,
+          legacy: true,
+        },
       });
     }
     const sheetName = workbook.SheetNames?.[0];
@@ -380,14 +467,19 @@ export const importCustomers = async (req, res) => {
       });
     }
 
-    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: false });
+    const rows = XLSX.utils.sheet_to_json(sheet, {
+      header: 1,
+      defval: "",
+      raw: false,
+    });
     const headerIndex = findImportHeaderIndex(rows);
 
     if (headerIndex === -1) {
       return failureResponse(res, {
         code: 2001,
         httpStatus: 400,
-        message: "Template header not found. Please use the customer import template.",
+        message:
+          "Template header not found. Please use the customer import template.",
       });
     }
 
@@ -409,14 +501,20 @@ export const importCustomers = async (req, res) => {
 
       const rowData = buildImportDataFromRow(headers, row);
 
-      if (rowLooksLikeTemplateKeyRow(rowData) || rowLooksLikeSampleRow(rowData)) {
+      if (
+        rowLooksLikeTemplateKeyRow(rowData) ||
+        rowLooksLikeSampleRow(rowData)
+      ) {
         skipped += 1;
         continue;
       }
 
       if (!rowData.name || !(rowData.contact_mobiles || rowData.mobile_no)) {
         skipped += 1;
-        errors.push({ row: rowNumber, message: "Customer Name and Contact Mobiles are required" });
+        errors.push({
+          row: rowNumber,
+          message: "Customer Name and Contact Mobiles are required",
+        });
         continue;
       }
 
@@ -444,7 +542,9 @@ export const importCustomers = async (req, res) => {
       });
     }
 
-    const existingDuplicateKeys = await findExistingCustomerDuplicateKeys(validRows.map((row) => row.payload));
+    const existingDuplicateKeys = await findExistingCustomerDuplicateKeys(
+      validRows.map((row) => row.payload),
+    );
     const rowsToCreate = [];
     const importSerialNumbers = new Set();
 
@@ -453,13 +553,21 @@ export const importCustomers = async (req, res) => {
       if (duplicateKey) {
         if (importDuplicateKeys.has(duplicateKey)) {
           skipped += 1;
-          errors.push({ row: rowNumber, message: "Duplicate customer skipped from import file. Same Customer Name and Email already exists in this file." });
+          errors.push({
+            row: rowNumber,
+            message:
+              "Duplicate customer skipped from import file. Same Customer Name and Email already exists in this file.",
+          });
           continue;
         }
 
         if (existingDuplicateKeys.has(duplicateKey)) {
           skipped += 1;
-          errors.push({ row: rowNumber, message: "Duplicate customer skipped. Same Customer Name and Email already exists." });
+          errors.push({
+            row: rowNumber,
+            message:
+              "Duplicate customer skipped. Same Customer Name and Email already exists.",
+          });
           continue;
         }
 
@@ -470,20 +578,30 @@ export const importCustomers = async (req, res) => {
       const rowDuplicateSerials = getDuplicateSerialNumbers(products);
       if (rowDuplicateSerials.length) {
         skipped += 1;
-        errors.push({ row: rowNumber, message: `Duplicate product serial number in this customer: ${rowDuplicateSerials.join(", ")}` });
+        errors.push({
+          row: rowNumber,
+          message: `Duplicate product serial number in this customer: ${rowDuplicateSerials.join(", ")}`,
+        });
         continue;
       }
 
       const repeatedImportSerial = products
         .map((product) => String(product?.serial_number || "").trim())
-        .find((serial) => serial && importSerialNumbers.has(serial.toLowerCase()));
+        .find(
+          (serial) => serial && importSerialNumbers.has(serial.toLowerCase()),
+        );
       if (repeatedImportSerial) {
         skipped += 1;
-        errors.push({ row: rowNumber, message: `Duplicate product serial number skipped from import file: ${repeatedImportSerial}` });
+        errors.push({
+          row: rowNumber,
+          message: `Duplicate product serial number skipped from import file: ${repeatedImportSerial}`,
+        });
         continue;
       }
 
-      const serialValidation = await validateCustomerProductSerials({ products });
+      const serialValidation = await validateCustomerProductSerials({
+        products,
+      });
       if (!serialValidation.isValid) {
         skipped += 1;
         errors.push({ row: rowNumber, message: serialValidation.message });
@@ -491,7 +609,9 @@ export const importCustomers = async (req, res) => {
       }
 
       products.forEach((product) => {
-        const serial = String(product?.serial_number || "").trim().toLowerCase();
+        const serial = String(product?.serial_number || "")
+          .trim()
+          .toLowerCase();
         if (serial) importSerialNumbers.add(serial);
       });
 
@@ -502,7 +622,11 @@ export const importCustomers = async (req, res) => {
     for (const row of rowsToCreate) {
       const result = await createCustomer(row.payload);
       if (result?.insertId) {
-        await replaceCustomerContacts({ customerId: result.insertId, contacts: row.contacts, user: req.user });
+        await replaceCustomerContacts({
+          customerId: result.insertId,
+          contacts: row.contacts,
+          user: req.user,
+        });
       }
       inserted += result?.affectedRows || 1;
     }
@@ -510,7 +634,9 @@ export const importCustomers = async (req, res) => {
     return successResponse(res, {
       code: 1001,
       httpStatus: 200,
-      message: inserted ? "Customers imported successfully." : "No customers imported.",
+      message: inserted
+        ? "Customers imported successfully."
+        : "No customers imported.",
       data: {
         inserted,
         skipped,
@@ -526,11 +652,17 @@ export const importCustomers = async (req, res) => {
   }
 };
 
-
 export const downloadExcel = async (req, res) => {
   try {
     const payload = req.method === "GET" ? req.query : req.body;
-    const { searchText = "", order_by = "created_date", order = "DESC", filters = [], selectedColumns = [], visibleColumns = [] } = payload || {};
+    const {
+      searchText = "",
+      order_by = "created_date",
+      order = "DESC",
+      filters = [],
+      selectedColumns = [],
+      visibleColumns = [],
+    } = payload || {};
     const filterData = prepareFilterData({
       filters,
       searchText,
@@ -547,11 +679,30 @@ export const downloadExcel = async (req, res) => {
     other.freeTextSearch = searchText;
     other.searchColumns = CUSTOMER_SEARCH_COLUMNS;
 
-    const customerDetails = await CommonModel.GetMasterListDetails({ select: `${select}, t.company_id AS source_company_id`, table: MODULE_TABLE, where, values, join, other, });
-    const exportColumns = Array.isArray(selectedColumns) && selectedColumns.length ? selectedColumns : visibleColumns;
-    const buffer = await buildCustomerExportWorkbook(customerDetails, Array.isArray(exportColumns) ? exportColumns : []);
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", "attachment; filename=Customer-Export.xlsx");
+    const customerDetails = await CommonModel.GetMasterListDetails({
+      select: `${select}, t.company_id AS source_company_id`,
+      table: MODULE_TABLE,
+      where,
+      values,
+      join,
+      other,
+    });
+    const exportColumns =
+      Array.isArray(selectedColumns) && selectedColumns.length
+        ? selectedColumns
+        : visibleColumns;
+    const buffer = await buildCustomerExportWorkbook(
+      customerDetails,
+      Array.isArray(exportColumns) ? exportColumns : [],
+    );
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=Customer-Export.xlsx",
+    );
     return res.send(buffer);
   } catch (error) {
     return failureResponse(res, {

@@ -4,7 +4,7 @@ export function errorHandler(error, req, res, next) {
     flag: "F",
     statusCode: status,
     msg: error.message || "Internal server error",
-    data: error.data || []
+    data: error.data || [],
   };
 
   if (process.env.NODE_ENV !== "production") {

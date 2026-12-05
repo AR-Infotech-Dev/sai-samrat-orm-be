@@ -485,7 +485,14 @@ const custom_columns = {
   },
 };
 
-const allowedProductionStatuses = ["not_started", "in_progress", "partially_ready", "ready", "hold", "completed"];
+const allowedProductionStatuses = [
+  "not_started",
+  "in_progress",
+  "partially_ready",
+  "ready",
+  "hold",
+  "completed",
+];
 const allowedPriorities = ["low", "normal", "high", "urgent"];
 
 const toNumber = (value, fallback = 0) => {
@@ -494,36 +501,69 @@ const toNumber = (value, fallback = 0) => {
 };
 
 const normalizeEnum = (value, allowed, fallback) => {
-  const normalized = String(value || "").toLowerCase().trim().replace(/\s+/g, "_");
+  const normalized = String(value || "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "_");
   return allowed.includes(normalized) ? normalized : fallback;
 };
 
 const getPaginationMeta = ({ total, page, limit, start }) => {
   const totalPages = Math.ceil(total / limit);
   const end = Math.min(start + limit, total);
-  return { total, page, limit, totalPages, start: total === 0 ? 0 : start + 1, end };
+  return {
+    total,
+    page,
+    limit,
+    totalPages,
+    start: total === 0 ? 0 : start + 1,
+    end,
+  };
 };
 
 // Ready = stock + produced + procured (same formula as the frontend)
 const calculateReadyQty = ({ availableStockQty, producedQty, procuredQty }) => {
-  return toNumber(availableStockQty) + toNumber(producedQty) + toNumber(procuredQty);
+  return (
+    toNumber(availableStockQty) + toNumber(producedQty) + toNumber(procuredQty)
+  );
 };
 
-const calculatePendingQty = ({ orderQty, readyQty }) => Math.max(toNumber(orderQty) - toNumber(readyQty), 0);
+const calculatePendingQty = ({ orderQty, readyQty }) =>
+  Math.max(toNumber(orderQty) - toNumber(readyQty), 0);
 
-const buildProductionStatus = ({ orderQty, availableStockQty, producedQty, procuredQty, explicitStatus }) => {
-  const safeExplicit = normalizeEnum(explicitStatus, allowedProductionStatuses, "");
-  const readyQty = calculateReadyQty({ availableStockQty, producedQty, procuredQty });
+const buildProductionStatus = ({
+  orderQty,
+  availableStockQty,
+  producedQty,
+  procuredQty,
+  explicitStatus,
+}) => {
+  const safeExplicit = normalizeEnum(
+    explicitStatus,
+    allowedProductionStatuses,
+    "",
+  );
+  const readyQty = calculateReadyQty({
+    availableStockQty,
+    producedQty,
+    procuredQty,
+  });
 
   if (safeExplicit === "hold") return "hold";
   if (orderQty > 0 && readyQty >= orderQty) return "ready";
   if (readyQty > 0) return "partially_ready";
-  if (toNumber(producedQty) > 0 || toNumber(procuredQty) > 0) return "in_progress";
+  if (toNumber(producedQty) > 0 || toNumber(procuredQty) > 0)
+    return "in_progress";
   return "not_started";
 };
 
 const fetchProductionTargetItem = async ({ orderItemId, user }) => {
-  const where = ["oi.production_note_item_id = ?", "oi.status <> 'delete'", "o.status <> 'delete'", "o.production_note_status IN ('planned','production')"];
+  const where = [
+    "oi.production_note_item_id = ?",
+    "oi.status <> 'delete'",
+    "o.status <> 'delete'",
+    "o.production_note_status IN ('planned','production')",
+  ];
   const values = [orderItemId];
 
   // if (!isSuperAdmin(user) && user?.company_id) {
@@ -541,7 +581,7 @@ const fetchProductionTargetItem = async ({ orderItemId, user }) => {
      INNER JOIN ${DB_PREFIX}${MODULE_TABLE} o ON oi.production_note_id = o.production_note_id
      LEFT JOIN ${DB_PREFIX}${PLANNING_TABLE} pl ON oi.production_note_item_id = pl.production_note_item_id AND pl.status <> 'delete'
      WHERE ${where.join(" AND ")}`,
-    values
+    values,
   );
 
   return rows[0] || null;
@@ -572,7 +612,7 @@ const getProductionAggregateByOrderIds = async (orderIds = []) => {
      LEFT JOIN ${DB_PREFIX}${PRODUCTION_TABLE} pr ON oi.production_note_item_id = pr.production_note_item_id AND pr.status <> 'delete'
      WHERE oi.status <> 'delete' AND oi.production_note_id IN (${placeholders})
      GROUP BY oi.production_note_id`,
-    orderIds
+    orderIds,
   );
 
   return rows.reduce((acc, row) => {
@@ -582,7 +622,12 @@ const getProductionAggregateByOrderIds = async (orderIds = []) => {
 };
 
 const updateOrderProductionStatus = async ({ orderId, user }) => {
-  const where = ["oi.production_note_id = ?", "oi.status <> 'delete'", "o.status <> 'delete'", "o.production_note_status IN ('planned','production')"];
+  const where = [
+    "oi.production_note_id = ?",
+    "oi.status <> 'delete'",
+    "o.status <> 'delete'",
+    "o.production_note_status IN ('planned','production')",
+  ];
   const values = [orderId];
   // if (!isSuperAdmin(user) && user?.company_id) {
   //   where.push("o.company_id = ?");
@@ -600,7 +645,7 @@ const updateOrderProductionStatus = async ({ orderId, user }) => {
      LEFT JOIN ${DB_PREFIX}${PLANNING_TABLE} pl ON oi.production_note_item_id = pl.production_note_item_id AND pl.status <> 'delete'
      LEFT JOIN ${DB_PREFIX}${PRODUCTION_TABLE} pr ON oi.production_note_item_id = pr.production_note_item_id AND pr.status <> 'delete'
      WHERE ${where.join(" AND ")}`,
-    values
+    values,
   );
 
   if (!rows.length) return "planned";
@@ -611,17 +656,28 @@ const updateOrderProductionStatus = async ({ orderId, user }) => {
       producedQty: row.produced_qty,
       procuredQty: row.procured_qty,
     });
-    return toNumber(row.production_note_qty) > 0 && readyQty >= toNumber(row.production_note_qty);
+    return (
+      toNumber(row.production_note_qty) > 0 &&
+      readyQty >= toNumber(row.production_note_qty)
+    );
   });
 
   const hasProduction = rows.some((row) => row.production_id);
-  const nextOrderStatus = isFullyReady ? "ready" : hasProduction ? "production" : "planned";
+  const nextOrderStatus = isFullyReady
+    ? "ready"
+    : hasProduction
+      ? "production"
+      : "planned";
   const orderWhere = { production_note_id: orderId };
   // if (!isSuperAdmin(user) && user?.company_id) orderWhere.company_id = user.company_id;
 
   await CommonModel.updateMasterDetails({
     table: MODULE_TABLE,
-    data: { production_note_status: nextOrderStatus, modified_by: user.adminID, modified_date: toMysqlDateTime() },
+    data: {
+      production_note_status: nextOrderStatus,
+      modified_by: user.adminID,
+      modified_date: toMysqlDateTime(),
+    },
     where: orderWhere,
   });
 
@@ -635,18 +691,45 @@ const saveProductionForItem = async ({ item, body, user }) => {
   const pmkProcureQty = toNumber(item.pmk_procure_qty);
   const producedQty = toNumber(body.produced_qty);
   const procuredQty = toNumber(body.procured_qty);
-  const readyQty = calculateReadyQty({ availableStockQty, producedQty, procuredQty });
+  const readyQty = calculateReadyQty({
+    availableStockQty,
+    producedQty,
+    procuredQty,
+  });
   const pendingQty = calculatePendingQty({ orderQty, readyQty });
 
-  if (producedQty > saiplMfgQty) throw new Error(`Produced qty cannot be greater than SAIPL MFG qty for item ${item.production_note_item_id}`);
-  if (procuredQty > pmkProcureQty) throw new Error(`Procured qty cannot be greater than PMK Procure qty for item ${item.production_note_item_id}`);
-  if (readyQty > orderQty) throw new Error(`Ready qty cannot be greater than Order qty for item ${item.production_note_item_id}`);
+  if (producedQty > saiplMfgQty)
+    throw new Error(
+      `Produced qty cannot be greater than SAIPL MFG qty for item ${item.production_note_item_id}`,
+    );
+  if (procuredQty > pmkProcureQty)
+    throw new Error(
+      `Procured qty cannot be greater than PMK Procure qty for item ${item.production_note_item_id}`,
+    );
+  if (readyQty > orderQty)
+    throw new Error(
+      `Ready qty cannot be greater than Order qty for item ${item.production_note_item_id}`,
+    );
 
-  const productionStatus = buildProductionStatus({ orderQty, availableStockQty, producedQty, procuredQty, explicitStatus: body.production_status });
-  const priority = normalizeEnum(body.priority || item.order_priority, allowedPriorities, "normal");
+  const productionStatus = buildProductionStatus({
+    orderQty,
+    availableStockQty,
+    producedQty,
+    procuredQty,
+    explicitStatus: body.production_status,
+  });
+  const priority = normalizeEnum(
+    body.priority || item.order_priority,
+    allowedPriorities,
+    "normal",
+  );
   const remarks = body.remarks || null;
 
-  const existingRows = await CommonModel.getMasterDetails(PRODUCTION_TABLE, "*", { production_note_item_id: item.production_note_item_id });
+  const existingRows = await CommonModel.getMasterDetails(
+    PRODUCTION_TABLE,
+    "*",
+    { production_note_item_id: item.production_note_item_id },
+  );
   const existing = existingRows.find((row) => row.status !== "delete");
   let productionId = existing?.production_id || null;
 
@@ -659,7 +742,8 @@ const saveProductionForItem = async ({ item, body, user }) => {
     ready_qty: readyQty,
     pending_qty: pendingQty,
     production_status: productionStatus,
-    expected_ready_date: body.expected_ready_date || item.expected_ready_date || null,
+    expected_ready_date:
+      body.expected_ready_date || item.expected_ready_date || null,
     priority,
     remarks,
   };
@@ -667,7 +751,11 @@ const saveProductionForItem = async ({ item, body, user }) => {
   if (productionId) {
     await CommonModel.updateMasterDetails({
       table: PRODUCTION_TABLE,
-      data: { ...data, modified_by: user.adminID, modified_date: toMysqlDateTime() },
+      data: {
+        ...data,
+        modified_by: user.adminID,
+        modified_date: toMysqlDateTime(),
+      },
       where: { production_id: productionId },
     });
   } else {
@@ -705,12 +793,25 @@ const saveProductionForItem = async ({ item, body, user }) => {
     });
   }
 
-  return { production_id: productionId, production_note_item_id: item.production_note_item_id, production_status: productionStatus, ready_qty: readyQty, pending_qty: pendingQty };
+  return {
+    production_id: productionId,
+    production_note_item_id: item.production_note_item_id,
+    production_status: productionStatus,
+    ready_qty: readyQty,
+    pending_qty: pendingQty,
+  };
 };
 
 export const list = async (req, res) => {
   try {
-    const { page = 1, searchText = "", getAll = "N", orderBy = "expected_delivery_date", order = "ASC", filters = [] } = req.body || {};
+    const {
+      page = 1,
+      searchText = "",
+      getAll = "N",
+      orderBy = "expected_delivery_date",
+      order = "ASC",
+      filters = [],
+    } = req.body || {};
     const limit = env.perPage;
     const currentPage = Number(page) || 1;
     const start = (currentPage - 1) * limit;
@@ -727,38 +828,80 @@ export const list = async (req, res) => {
     where.push("t.status <> 'delete'");
     where.push("t.production_note_status IN ('planned','production')");
     other.freeTextSearch = searchText;
-    other.searchColumns = ["t.production_note_no", "t.brand", "cu.name", "sp.name"];
+    other.searchColumns = [
+      "t.production_note_no",
+      "t.brand",
+      "cu.name",
+      "sp.name",
+    ];
 
     // if (!isSuperAdmin(req.user) && req.user.company_id) {
     //   where.push("t.company_id = ?");
     //   values.push(req.user.company_id);
     // }
 
-    const total = await CommonModel.getCountsByParameter({ table: MODULE_TABLE, where, values, join, other });
-    const orderList = await CommonModel.GetMasterListDetails({ select, table: MODULE_TABLE, where, values, limit: getAll === "Y" ? "" : limit, start, join, other });
-    const aggregateMap = await getProductionAggregateByOrderIds(orderList.map((row) => row.production_note_id).filter(Boolean));
+    const total = await CommonModel.getCountsByParameter({
+      table: MODULE_TABLE,
+      where,
+      values,
+      join,
+      other,
+    });
+    const orderList = await CommonModel.GetMasterListDetails({
+      select,
+      table: MODULE_TABLE,
+      where,
+      values,
+      limit: getAll === "Y" ? "" : limit,
+      start,
+      join,
+      other,
+    });
+    const aggregateMap = await getProductionAggregateByOrderIds(
+      orderList.map((row) => row.production_note_id).filter(Boolean),
+    );
 
     const rows = orderList.map((row) => ({
       ...row,
       total_items: aggregateMap[row.production_note_id]?.total_items || 0,
       item_total_qty: aggregateMap[row.production_note_id]?.item_total_qty || 0,
-      available_stock_qty: aggregateMap[row.production_note_id]?.available_stock_qty || 0,
+      available_stock_qty:
+        aggregateMap[row.production_note_id]?.available_stock_qty || 0,
       saipl_mfg_qty: aggregateMap[row.production_note_id]?.saipl_mfg_qty || 0,
-      pmk_procure_qty: aggregateMap[row.production_note_id]?.pmk_procure_qty || 0,
+      pmk_procure_qty:
+        aggregateMap[row.production_note_id]?.pmk_procure_qty || 0,
       produced_qty: aggregateMap[row.production_note_id]?.produced_qty || 0,
       procured_qty: aggregateMap[row.production_note_id]?.procured_qty || 0,
-      production_ready_qty: aggregateMap[row.production_note_id]?.production_ready_qty || 0,
-      production_pending_qty: aggregateMap[row.production_note_id]?.production_pending_qty || row.total_production_note_qty || 0,
-      production_status: aggregateMap[row.production_note_id]?.production_status || "not_started",
+      production_ready_qty:
+        aggregateMap[row.production_note_id]?.production_ready_qty || 0,
+      production_pending_qty:
+        aggregateMap[row.production_note_id]?.production_pending_qty ||
+        row.total_production_note_qty ||
+        0,
+      production_status:
+        aggregateMap[row.production_note_id]?.production_status ||
+        "not_started",
     }));
 
     return successResponse(res, {
       code: 1004,
       httpStatus: 200,
-      data: { data: rows, pagination: getPaginationMeta({ total, page: currentPage, limit, start }) },
+      data: {
+        data: rows,
+        pagination: getPaginationMeta({
+          total,
+          page: currentPage,
+          limit,
+          start,
+        }),
+      },
     });
   } catch (error) {
-    return failureResponse(res, { code: 2008, httpStatus: 500, message: error.message });
+    return failureResponse(res, {
+      code: 2008,
+      httpStatus: 500,
+      message: error.message,
+    });
   }
 };
 
@@ -769,12 +912,26 @@ export const getDetails = async (req, res) => {
 
     const where = { production_note_id: orderId };
     // if (!isSuperAdmin(req.user) && req.user.company_id) where.company_id = req.user.company_id;
-    const orderRows = await CommonModel.getMasterDetails(MODULE_TABLE, "*", where);
-    const orderDetails = orderRows.find((row) => row.status !== "delete" && ["planned", "production"].includes(row.production_note_status));
-    if (!orderDetails) return failureResponse(res, { code: 2004, httpStatus: 404 });
+    const orderRows = await CommonModel.getMasterDetails(
+      MODULE_TABLE,
+      "*",
+      where,
+    );
+    const orderDetails = orderRows.find(
+      (row) =>
+        row.status !== "delete" &&
+        ["planned", "production"].includes(row.production_note_status),
+    );
+    if (!orderDetails)
+      return failureResponse(res, { code: 2004, httpStatus: 404 });
 
-
-    const customerRows = orderDetails.customer_id ? await CommonModel.getMasterDetails("customer", "name AS customer_name, mobile_no AS customer_mobile, email AS customer_email", { customer_id: orderDetails.customer_id }) : [];
+    const customerRows = orderDetails.customer_id
+      ? await CommonModel.getMasterDetails(
+          "customer",
+          "name AS customer_name, mobile_no AS customer_mobile, email AS customer_email",
+          { customer_id: orderDetails.customer_id },
+        )
+      : [];
 
     const items = await query(
       `SELECT oi.production_note_item_id, oi.production_note_id, oi.company_id, oi.product_id,
@@ -801,12 +958,20 @@ export const getDetails = async (req, res) => {
        LEFT JOIN ${DB_PREFIX}${PRODUCTION_TABLE} pr ON oi.production_note_item_id = pr.production_note_item_id AND pr.status <> 'delete'
        WHERE oi.production_note_id = ? AND oi.status <> 'delete'
        ORDER BY oi.production_note_item_id ASC`,
-      [orderId]
+      [orderId],
     );
 
-    return successResponse(res, { code: 1004, httpStatus: 200, data: { data: { ...orderDetails, ...(customerRows[0] || {}), items } } });
+    return successResponse(res, {
+      code: 1004,
+      httpStatus: 200,
+      data: { data: { ...orderDetails, ...(customerRows[0] || {}), items } },
+    });
   } catch (error) {
-    return failureResponse(res, { code: 2008, httpStatus: 500, message: error.message });
+    return failureResponse(res, {
+      code: 2008,
+      httpStatus: 500,
+      message: error.message,
+    });
   }
 };
 
@@ -817,15 +982,32 @@ export const startProduction = async (req, res) => {
     // if (!isSuperAdmin(req.user) && req.user.company_id) where.company_id = req.user.company_id;
     const result = await CommonModel.updateMasterDetails({
       table: MODULE_TABLE,
-      data: { production_note_status: "production", modified_by: req.user.adminID, modified_date: toMysqlDateTime() },
+      data: {
+        production_note_status: "production",
+        modified_by: req.user.adminID,
+        modified_date: toMysqlDateTime(),
+      },
       where,
     });
-    if (!result.affectedRows) return failureResponse(res, { code: 2004, httpStatus: 404 });
-    return successResponse(res, { code: 1002, httpStatus: 200, data: { production_note_id: orderId, production_note_status: "production" }, message: "Production started successfully" });
+    if (!result.affectedRows)
+      return failureResponse(res, { code: 2004, httpStatus: 404 });
+    return successResponse(res, {
+      code: 1002,
+      httpStatus: 200,
+      data: {
+        production_note_id: orderId,
+        production_note_status: "production",
+      },
+      message: "Production started successfully",
+    });
   } catch (error) {
     console.log(error);
 
-    return failureResponse(res, { code: 2008, httpStatus: 500, message: error.message });
+    return failureResponse(res, {
+      code: 2008,
+      httpStatus: 500,
+      message: error.message,
+    });
   }
 };
 
@@ -834,24 +1016,54 @@ export const saveOrderProduction = async (req, res) => {
     const { orderId } = req.params;
     const items = Array.isArray(req.body?.items) ? req.body.items : [];
     if (!orderId) return failureResponse(res, { code: 2004, httpStatus: 404 });
-    if (!items.length) return failureResponse(res, { code: 2001, httpStatus: 400, message: "At least one production row is required" });
+    if (!items.length)
+      return failureResponse(res, {
+        code: 2001,
+        httpStatus: 400,
+        message: "At least one production row is required",
+      });
 
     const savedItems = [];
     let rowIndex = 0;
     for (const row of items) {
       rowIndex++;
-      const item = await fetchProductionTargetItem({ orderItemId: row.production_note_item_id, user: req.user });
+      const item = await fetchProductionTargetItem({
+        orderItemId: row.production_note_item_id,
+        user: req.user,
+      });
       if (!item || Number(item.production_note_id) !== Number(orderId)) {
-        return failureResponse(res, { code: 2004, httpStatus: 404, message: `Order item ${row.production_note_item_id} not found for this order at row ${rowIndex}` });
+        return failureResponse(res, {
+          code: 2004,
+          httpStatus: 404,
+          message: `Order item ${row.production_note_item_id} not found for this order at row ${rowIndex}`,
+        });
       }
-      savedItems.push(await saveProductionForItem({ item, body: row, user: req.user }));
+      savedItems.push(
+        await saveProductionForItem({ item, body: row, user: req.user }),
+      );
     }
 
-    const orderStatus = await updateOrderProductionStatus({ orderId, user: req.user });
-    return successResponse(res, { code: 1002, httpStatus: 200, data: { production_note_id: orderId, production_note_status: orderStatus, items: savedItems }, message: "Production updated successfully" });
+    const orderStatus = await updateOrderProductionStatus({
+      orderId,
+      user: req.user,
+    });
+    return successResponse(res, {
+      code: 1002,
+      httpStatus: 200,
+      data: {
+        production_note_id: orderId,
+        production_note_status: orderStatus,
+        items: savedItems,
+      },
+      message: "Production updated successfully",
+    });
   } catch (error) {
     const isValidation = /cannot be greater/i.test(error.message);
-    return failureResponse(res, { code: 2008, httpStatus: isValidation ? 400 : 500, message: error.message });
+    return failureResponse(res, {
+      code: 2008,
+      httpStatus: isValidation ? 400 : 500,
+      message: error.message,
+    });
   }
 };
 

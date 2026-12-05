@@ -224,7 +224,6 @@
       font-size: 6.8px;
     }
 
-
     .pi-v-center {
       vertical-align: middle !important;
     }
@@ -488,6 +487,7 @@
         break-after: auto;
       }
     }
+
   </style>
 </head>
 
@@ -742,7 +742,8 @@
           <td class="pi-right">{{../invoice.currency_symbol}} {{line_value}}</td>
         </tr>
         {{/each}}
-        {{#each blankRows}}<tr class="pi-empty-row">
+        {{#each blankRows}}
+        <tr class="pi-empty-row">
           <td>&nbsp;</td>
           <td></td>
           <td></td>
@@ -754,7 +755,8 @@
           <td></td>
           <td></td>
           <td></td>
-        </tr>{{/each}}
+        </tr>
+        {{/each}}
 
         {{!-- SUMMARY --}}
         <tr class="pi-summary">
@@ -906,7 +908,7 @@
                 <span>
                   CREATED BY
                 </span>
-                </td>
+              </td>
               <td>
                 <span style="padding-bottom: 10px !important ;">
                   {{invoice.approved_by}}
