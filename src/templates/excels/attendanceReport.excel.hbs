@@ -1,5 +1,8 @@
 <tr>
-  <td class="top-title" colspan="{{spreadsheetColumnCount}}">{{reportTitle}}</td>
+  <td
+    class="top-title"
+    colspan="{{spreadsheetColumnCount}}"
+  >{{reportTitle}}</td>
 </tr>
 {{{spacerRow}}}
 {{{summarySection}}}
@@ -17,18 +20,21 @@
   <th class="ticket-header-cell">Status</th>
 </tr>
 {{#if hasRows}}
-{{#each rows}}
-<tr style="height:40px;">
-  <td class="ticket-cell">{{srNo}}</td>
-  <td class="ticket-cell">{{date}}</td>
-  <td class="ticket-cell">{{signIn}}</td>
-  <td class="ticket-cell">{{signInLocation}}</td>
-  <td class="ticket-cell">{{signOut}}</td>
-  <td class="ticket-cell">{{signOutLocation}}</td>
-  <td class="ticket-cell">{{workDuration}}</td>
-  <td class="ticket-cell">{{status}}</td>
-</tr>
-{{/each}}
+  {{#each rows}}
+    <tr style="height:40px;">
+      <td class="ticket-cell">{{srNo}}</td>
+      <td class="ticket-cell">{{date}}</td>
+      <td class="ticket-cell">{{signIn}}</td>
+      <td class="ticket-cell">{{signInLocation}}</td>
+      <td class="ticket-cell">{{signOut}}</td>
+      <td class="ticket-cell">{{signOutLocation}}</td>
+      <td class="ticket-cell">{{workDuration}}</td>
+      <td class="ticket-cell">{{status}}</td>
+    </tr>
+  {{/each}}
 {{else}}
-<tr><td class="empty-ticket-cell" colspan="{{spreadsheetColumnCount}}">No attendance records found for this period.</td></tr>
+  <tr>
+    <td class="empty-ticket-cell" colspan="{{spreadsheetColumnCount}}">No
+      attendance records found for this period.</td>
+  </tr>
 {{/if}}

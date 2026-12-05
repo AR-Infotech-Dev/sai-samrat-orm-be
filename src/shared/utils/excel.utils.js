@@ -2,7 +2,11 @@ import { renderTemplate } from "./templateMaker.js";
 
 export const EXCEL_CONTENT_TYPE = "application/vnd.ms-excel";
 
-export const buildBlankCells = (count = 0, className = "sheet-empty") => Array.from({ length: Math.max(Number(count) || 0, 0) }, () => `<td class="${className}">&nbsp;</td>`).join("");
+export const buildBlankCells = (count = 0, className = "sheet-empty") =>
+  Array.from(
+    { length: Math.max(Number(count) || 0, 0) },
+    () => `<td class="${className}">&nbsp;</td>`,
+  ).join("");
 
 export const buildSheetSpacerRow = (height = 20, spreadsheetColumnCount = 1) =>
   renderTemplate("sheetSpacerRow", "excel", {
@@ -47,14 +51,18 @@ export function buildSideBySideRows({
   });
 }
 
-export const excelFormat = (html) => renderTemplate("excelLayout", "excel", { bodyRows: html });
-export const buildExcelAttachment = ({ filename, html, contentType = EXCEL_CONTENT_TYPE } = {}) => {
-
-  return ({
+export const excelFormat = (html) =>
+  renderTemplate("excelLayout", "excel", { bodyRows: html });
+export const buildExcelAttachment = ({
+  filename,
+  html,
+  contentType = EXCEL_CONTENT_TYPE,
+} = {}) => {
+  return {
     filename,
     content: html,
     contentType,
-  })
+  };
 };
 const safeFileName = (value = "report") =>
   String(value || "report")
@@ -66,7 +74,10 @@ export const sendExcelDownload = (res, attachment) => {
   const content = Buffer.from(String(attachment.content || ""), "utf8");
 
   res.attachment(fileName);
-  res.setHeader("Content-Type", `${attachment.contentType || "application/vnd.ms-excel"}; charset=utf-8`);
+  res.setHeader(
+    "Content-Type",
+    `${attachment.contentType || "application/vnd.ms-excel"}; charset=utf-8`,
+  );
   res.setHeader("Content-Length", content.length);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.end(content);

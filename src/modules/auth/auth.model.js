@@ -16,7 +16,7 @@ export const verifyUserDetails = async (userName) => {
       OR t.contactNo = ?
     )
     `;
-    // AND t.status = 'active'
+  // AND t.status = 'active'
   return await query(sql, [userName, userName, userName]);
 };
 
@@ -24,14 +24,13 @@ export const verifyUserDetails = async (userName) => {
 // FIND USER BY EMAIL
 // ===================================
 export const findUserByEmail = async (email) => {
-
   const sql = `
     SELECT *
     FROM ${DB_PREFIX}admin
     WHERE email = ?
     LIMIT 1
     `;
-    // AND status = 'active'
+  // AND status = 'active'
   const rows = await query(sql, [email]);
   return rows[0] || null;
 };
@@ -47,9 +46,9 @@ export const findUserByOtp = async (otp) => {
       AND isEmailSend = 'yes'
       LIMIT 1
       `;
-      // AND otp_exp_time >= NOW()
-      // AND status = 'active'
-  
+  // AND otp_exp_time >= NOW()
+  // AND status = 'active'
+
   const rows = await query(sql, [otp]);
   return rows[0] || null;
 };
@@ -89,11 +88,7 @@ export const saveadminInfo = async (data, adminID) => {
 // ===================================
 // INSERT SESSION KEY
 // ===================================
-export const setSessionKey = async (
-  adminID,
-  sessionKey,
-  ip
-) => {
+export const setSessionKey = async (adminID, sessionKey, ip) => {
   const sql = `
     INSERT INTO admin_sessions
     (
@@ -106,19 +101,13 @@ export const setSessionKey = async (
     VALUES (?, ?, NOW(), NOW(), ?)
   `;
 
-  return await query(sql, [
-    adminID,
-    sessionKey,
-    ip,
-  ]);
+  return await query(sql, [adminID, sessionKey, ip]);
 };
 
 // ===================================
 // DELETE SESSION KEY
 // ===================================
-export const unsetSessionKey = async (
-  adminID
-) => {
+export const unsetSessionKey = async (adminID) => {
   const sql = `
     DELETE FROM admin_sessions
     WHERE adminID = ?
@@ -130,9 +119,7 @@ export const unsetSessionKey = async (
 // ===================================
 // GET SESSION DETAILS
 // ===================================
-export const getSessionDetails = async (
-  adminID
-) => {
+export const getSessionDetails = async (adminID) => {
   const sql = `
     SELECT *
     FROM admin_sessions
@@ -145,9 +132,7 @@ export const getSessionDetails = async (
 // ===================================
 // UPDATE SESSION TIME
 // ===================================
-export const updateSession = async (
-  adminID
-) => {
+export const updateSession = async (adminID) => {
   const sql = `
     UPDATE admin_sessions
     SET accessDate = NOW()
@@ -160,10 +145,7 @@ export const updateSession = async (
 // ===================================
 // UPDATE MOBILE DEVICE
 // ===================================
-export const updateDeviceDetails = async (
-  data,
-  deviceID
-) => {
+export const updateDeviceDetails = async (data, deviceID) => {
   const keys = Object.keys(data);
   const values = Object.values(data);
 
@@ -181,9 +163,7 @@ export const updateDeviceDetails = async (
 // ===================================
 // GET MOBILE DEVICE DETAILS
 // ===================================
-export const getMobileDeviceDetails = async (
-  deviceID
-) => {
+export const getMobileDeviceDetails = async (deviceID) => {
   const sql = `
     SELECT *
     FROM mobileDevice
@@ -196,9 +176,7 @@ export const getMobileDeviceDetails = async (
 // ===================================
 // SAVE MOBILE DEVICE
 // ===================================
-export const saveDeviceInfo = async (
-  data
-) => {
+export const saveDeviceInfo = async (data) => {
   const keys = Object.keys(data);
   const values = Object.values(data);
 
@@ -214,9 +192,7 @@ export const saveDeviceInfo = async (
 // ===================================
 // GET USER OS
 // ===================================
-export const getUserOS = (
-  userAgent = ""
-) => {
+export const getUserOS = (userAgent = "") => {
   const osList = [
     { regex: /windows nt 10/i, name: "Windows 10" },
     { regex: /windows nt 6.3/i, name: "Windows 8.1" },
@@ -228,11 +204,7 @@ export const getUserOS = (
     { regex: /linux/i, name: "Linux" },
   ];
 
-  const match = osList.find((os) =>
-    os.regex.test(userAgent)
-  );
+  const match = osList.find((os) => os.regex.test(userAgent));
 
-  return match
-    ? match.name
-    : "Unknown OS";
+  return match ? match.name : "Unknown OS";
 };

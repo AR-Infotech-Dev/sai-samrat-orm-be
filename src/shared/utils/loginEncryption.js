@@ -28,7 +28,7 @@ export function decryptLoginPassword(encryptedPassword = "") {
       oaepHash: "sha256",
       padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
     },
-    encryptedBuffer
+    encryptedBuffer,
   );
 
   return decryptedBuffer.toString("utf8");

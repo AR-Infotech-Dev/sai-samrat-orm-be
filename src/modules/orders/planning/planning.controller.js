@@ -58,7 +58,15 @@ const custom_columns = {
   },
 };
 
-export const allowedPlanningStatuses = ["not_planned", "planned", "in_progress", "partially_ready", "ready", "completed", "hold"];
+export const allowedPlanningStatuses = [
+  "not_planned",
+  "planned",
+  "in_progress",
+  "partially_ready",
+  "ready",
+  "completed",
+  "hold",
+];
 export const allowedPriorities = ["low", "normal", "high", "urgent"];
 
 const toNumber = (value, fallback = 0) => {
@@ -67,7 +75,10 @@ const toNumber = (value, fallback = 0) => {
 };
 
 const normalizeEnum = (value, allowed, fallback) => {
-  const normalized = String(value || "").toLowerCase().trim().replace(/\s+/g, "_");
+  const normalized = String(value || "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "_");
   return allowed.includes(normalized) ? normalized : fallback;
 };
 
@@ -84,8 +95,18 @@ const getPaginationMeta = ({ total, page, limit, start }) => {
   };
 };
 
-const buildPlanningStatus = ({ orderQty, saiplQty, pmkQty, readyQty, explicitStatus }) => {
-  const safeExplicit = normalizeEnum(explicitStatus, allowedPlanningStatuses, "");
+const buildPlanningStatus = ({
+  orderQty,
+  saiplQty,
+  pmkQty,
+  readyQty,
+  explicitStatus,
+}) => {
+  const safeExplicit = normalizeEnum(
+    explicitStatus,
+    allowedPlanningStatuses,
+    "",
+  );
   const plannedQty = toNumber(saiplQty) + toNumber(pmkQty) + toNumber(readyQty);
 
   if (safeExplicit === "hold") return "hold";
@@ -96,13 +117,23 @@ const buildPlanningStatus = ({ orderQty, saiplQty, pmkQty, readyQty, explicitSta
   return "not_planned";
 };
 
-const calculatePlanningPendingQty = ({ orderQty, saiplQty, pmkQty, readyQty }) => {
+const calculatePlanningPendingQty = ({
+  orderQty,
+  saiplQty,
+  pmkQty,
+  readyQty,
+}) => {
   const plannedQty = toNumber(saiplQty) + toNumber(pmkQty) + toNumber(readyQty);
   return Math.max(toNumber(orderQty) - plannedQty, 0);
 };
 
 const fetchPlanningTargetItem = async ({ orderItemId, user }) => {
-  const where = ["oi.production_note_item_id = ?", "oi.status <> 'delete'", "o.status <> 'delete'", "o.production_note_status IN ('confirmed','planned')"];
+  const where = [
+    "oi.production_note_item_id = ?",
+    "oi.status <> 'delete'",
+    "o.status <> 'delete'",
+    "o.production_note_status IN ('confirmed','planned')",
+  ];
   const values = [orderItemId];
 
   // if (!isSuperAdmin(user) && user?.company_id) {
@@ -115,7 +146,7 @@ const fetchPlanningTargetItem = async ({ orderItemId, user }) => {
      FROM ${DB_PREFIX}${ORDERS_LINE_TABLE} oi
      INNER JOIN ${DB_PREFIX}${MODULE_TABLE} o ON oi.production_note_id = o.production_note_id
      WHERE ${where.join(" AND ")}`,
-    values
+    values,
   );
   return itemRows[0] || null;
 };
@@ -144,7 +175,7 @@ const getPlanningAggregateByOrderIds = async (orderIds = []) => {
      LEFT JOIN ${DB_PREFIX}${PLANNING_TABLE} pl ON oi.production_note_item_id = pl.production_note_item_id AND pl.status <> 'delete'
      WHERE oi.status <> 'delete' AND oi.production_note_id IN (${placeholders})
      GROUP BY oi.production_note_id`,
-    orderIds
+    orderIds,
   );
 
   return rows.reduce((acc, row) => {
@@ -162,7 +193,12 @@ const applyPlanningStatusFilter = (rows = [], status = "all") => {
 };
 
 const updateOrderPlanningStatus = async ({ orderId, user }) => {
-  const where = ["oi.production_note_id = ?", "oi.status <> 'delete'", "o.status <> 'delete'", "o.production_note_status IN ('confirmed','planned')"];
+  const where = [
+    "oi.production_note_id = ?",
+    "oi.status <> 'delete'",
+    "o.status <> 'delete'",
+    "o.production_note_status IN ('confirmed','planned')",
+  ];
   const values = [orderId];
 
   // if (!isSuperAdmin(user) && user?.company_id) {
@@ -180,14 +216,15 @@ const updateOrderPlanningStatus = async ({ orderId, user }) => {
      INNER JOIN ${DB_PREFIX}${MODULE_TABLE} o ON oi.production_note_id = o.production_note_id
      LEFT JOIN ${DB_PREFIX}${PLANNING_TABLE} pl ON oi.production_note_item_id = pl.production_note_item_id AND pl.status <> 'delete'
      WHERE ${where.join(" AND ")}`,
-    values
+    values,
   );
 
   if (!rows.length) return "confirmed";
 
   const isFullyPlanned = rows.every((row) => {
     const orderQty = toNumber(row.production_note_qty);
-    const plannedQty = toNumber(row.saipl_qty) + toNumber(row.pmk_qty) + toNumber(row.ready_qty);
+    const plannedQty =
+      toNumber(row.saipl_qty) + toNumber(row.pmk_qty) + toNumber(row.ready_qty);
     return orderQty > 0 && plannedQty === orderQty;
   });
 
@@ -219,10 +256,17 @@ const savePlanningForItem = async ({ item, body, user }) => {
   const readyQty = toNumber(body.ready_qty);
   const dispatchedQty = toNumber(body.dispatched_qty);
   const plannedQty = saiplQty + pmkQty + readyQty;
-  const pendingQty = calculatePlanningPendingQty({ orderQty, saiplQty, pmkQty, readyQty });
+  const pendingQty = calculatePlanningPendingQty({
+    orderQty,
+    saiplQty,
+    pmkQty,
+    readyQty,
+  });
 
   if (plannedQty > orderQty) {
-    throw new Error(`SAIPL + PMK + Ready qty cannot be greater than order qty for item ${item.production_note_item_id}`);
+    throw new Error(
+      `SAIPL + PMK + Ready qty cannot be greater than order qty for item ${item.production_note_item_id}`,
+    );
   }
 
   const planningStatus = buildPlanningStatus({
@@ -232,7 +276,11 @@ const savePlanningForItem = async ({ item, body, user }) => {
     readyQty,
     explicitStatus: body.planning_status,
   });
-  const priority = normalizeEnum(body.priority || item.order_priority, allowedPriorities, "normal");
+  const priority = normalizeEnum(
+    body.priority || item.order_priority,
+    allowedPriorities,
+    "normal",
+  );
   const expectedReadyDate = body.expected_ready_date || null;
   const planningNote = body.planning_note || null;
 
@@ -314,7 +362,15 @@ const savePlanningForItem = async ({ item, body, user }) => {
 
 export const list = async (req, res) => {
   try {
-    const { page = 1, searchText = "", getAll = "N", orderBy = "expected_delivery_date", order = "ASC", filters = [], status = "all" } = req.body || {};
+    const {
+      page = 1,
+      searchText = "",
+      getAll = "N",
+      orderBy = "expected_delivery_date",
+      order = "ASC",
+      filters = [],
+      status = "all",
+    } = req.body || {};
     const limit = env.perPage;
     const currentPage = Number(page) || 1;
     const start = (currentPage - 1) * limit;
@@ -335,7 +391,12 @@ export const list = async (req, res) => {
     where.push("t.status <> 'delete'");
     where.push("t.production_note_status IN ('confirmed')");
     other.freeTextSearch = searchText;
-    other.searchColumns = ["t.production_note_no", "t.brand", "cu.name", "sp.name"];
+    other.searchColumns = [
+      "t.production_note_no",
+      "t.brand",
+      "cu.name",
+      "sp.name",
+    ];
 
     // if (!isSuperAdmin(req.user) && req.user.company_id) {
     //   where.push("t.company_id = ?");
@@ -361,7 +422,9 @@ export const list = async (req, res) => {
       other,
     });
 
-    const orderIds = orderList.map((row) => row.production_note_id).filter(Boolean);
+    const orderIds = orderList
+      .map((row) => row.production_note_id)
+      .filter(Boolean);
     const aggregateMap = await getPlanningAggregateByOrderIds(orderIds);
     const enrichedList = orderList.map((row) => ({
       ...row,
@@ -371,9 +434,15 @@ export const list = async (req, res) => {
       pmk_qty: aggregateMap[row.production_note_id]?.pmk_qty || 0,
       ready_qty: aggregateMap[row.production_note_id]?.ready_qty || 0,
       dispatched_qty: aggregateMap[row.production_note_id]?.dispatched_qty || 0,
-      pending_qty: aggregateMap[row.production_note_id]?.pending_qty || row.total_production_note_qty || 0,
-      unplanned_items: aggregateMap[row.production_note_id]?.unplanned_items || 0,
-      planning_status: aggregateMap[row.production_note_id]?.planning_status || "pending_planning",
+      pending_qty:
+        aggregateMap[row.production_note_id]?.pending_qty ||
+        row.total_production_note_qty ||
+        0,
+      unplanned_items:
+        aggregateMap[row.production_note_id]?.unplanned_items || 0,
+      planning_status:
+        aggregateMap[row.production_note_id]?.planning_status ||
+        "pending_planning",
     }));
 
     const filteredList = applyPlanningStatusFilter(enrichedList, status);
@@ -383,7 +452,12 @@ export const list = async (req, res) => {
       httpStatus: 200,
       data: {
         data: filteredList,
-        pagination: getPaginationMeta({ total, page: currentPage, limit, start }),
+        pagination: getPaginationMeta({
+          total,
+          page: currentPage,
+          limit,
+          start,
+        }),
       },
     });
   } catch (error) {
@@ -405,12 +479,25 @@ export const getDetails = async (req, res) => {
     //   where.company_id = req.user.company_id;
     // }
 
-    const orderRows = await CommonModel.getMasterDetails(MODULE_TABLE, "*", where);
-    const orderDetails = orderRows.find((row) => row.status !== "delete" && ["confirmed", "planned"].includes(row.production_note_status));
-    if (!orderDetails) return failureResponse(res, { code: 2004, httpStatus: 404 });
+    const orderRows = await CommonModel.getMasterDetails(
+      MODULE_TABLE,
+      "*",
+      where,
+    );
+    const orderDetails = orderRows.find(
+      (row) =>
+        row.status !== "delete" &&
+        ["confirmed", "planned"].includes(row.production_note_status),
+    );
+    if (!orderDetails)
+      return failureResponse(res, { code: 2004, httpStatus: 404 });
 
     const customerRows = orderDetails.customer_id
-      ? await CommonModel.getMasterDetails("customer", "name AS customer_name, mobile_no AS customer_mobile, email AS customer_email", { customer_id: orderDetails.customer_id })
+      ? await CommonModel.getMasterDetails(
+          "customer",
+          "name AS customer_name, mobile_no AS customer_mobile, email AS customer_email",
+          { customer_id: orderDetails.customer_id },
+        )
       : [];
 
     const items = await query(
@@ -437,7 +524,7 @@ export const getDetails = async (req, res) => {
        LEFT JOIN ${DB_PREFIX}${PLANNING_TABLE} pl ON oi.production_note_item_id = pl.production_note_item_id AND pl.status <> 'delete'
        WHERE oi.production_note_id = ? AND oi.status <> 'delete'
        ORDER BY oi.production_note_item_id ASC`,
-      [orderDetails.priority, orderId]
+      [orderDetails.priority, orderId],
     );
 
     return successResponse(res, {
@@ -452,14 +539,19 @@ export const getDetails = async (req, res) => {
       },
     });
   } catch (error) {
-    return failureResponse(res, { code: 2008, httpStatus: 500, message: error.message });
+    return failureResponse(res, {
+      code: 2008,
+      httpStatus: 500,
+      message: error.message,
+    });
   }
 };
 
 export const getItemDetails = async (req, res) => {
   try {
     const { orderItemId } = req.params;
-    if (!orderItemId) return failureResponse(res, { code: 2004, httpStatus: 404 });
+    if (!orderItemId)
+      return failureResponse(res, { code: 2004, httpStatus: 404 });
 
     const item = await fetchPlanningTargetItem({ orderItemId, user: req.user });
     if (!item) return failureResponse(res, { code: 2004, httpStatus: 404 });
@@ -475,25 +567,41 @@ export const getItemDetails = async (req, res) => {
        LEFT JOIN ${DB_PREFIX}products p ON oi.product_id = p.product_id
        LEFT JOIN ${DB_PREFIX}${PLANNING_TABLE} pl ON oi.production_note_item_id = pl.production_note_item_id AND pl.status <> 'delete'
        WHERE oi.production_note_item_id = ? AND oi.status <> 'delete' AND o.production_note_status IN ('confirmed','planned')`,
-      [orderItemId]
+      [orderItemId],
     );
 
-    return successResponse(res, { code: 1004, httpStatus: 200, data: { data: rows[0] } });
+    return successResponse(res, {
+      code: 1004,
+      httpStatus: 200,
+      data: { data: rows[0] },
+    });
   } catch (error) {
-    return failureResponse(res, { code: 2008, httpStatus: 500, message: error.message });
+    return failureResponse(res, {
+      code: 2008,
+      httpStatus: 500,
+      message: error.message,
+    });
   }
 };
 
 export const savePlanning = async (req, res) => {
   try {
     const { orderItemId } = req.params;
-    if (!orderItemId) return failureResponse(res, { code: 2004, httpStatus: 404 });
+    if (!orderItemId)
+      return failureResponse(res, { code: 2004, httpStatus: 404 });
 
     const item = await fetchPlanningTargetItem({ orderItemId, user: req.user });
     if (!item) return failureResponse(res, { code: 2004, httpStatus: 404 });
 
-    const saved = await savePlanningForItem({ item, body: req.body || {}, user: req.user });
-    const orderStatus = await updateOrderPlanningStatus({ orderId: item.production_note_id, user: req.user });
+    const saved = await savePlanningForItem({
+      item,
+      body: req.body || {},
+      user: req.user,
+    });
+    const orderStatus = await updateOrderPlanningStatus({
+      orderId: item.production_note_id,
+      user: req.user,
+    });
     return successResponse(res, {
       code: 1002,
       httpStatus: 200,
@@ -529,7 +637,10 @@ export const saveOrderPlanning = async (req, res) => {
     for (const row of items) {
       row_index++;
       const orderItemId = row.production_note_item_id;
-      const item = await fetchPlanningTargetItem({ orderItemId, user: req.user });
+      const item = await fetchPlanningTargetItem({
+        orderItemId,
+        user: req.user,
+      });
       if (!item || Number(item.production_note_id) !== Number(orderId)) {
         return failureResponse(res, {
           code: 2004,
@@ -537,15 +648,24 @@ export const saveOrderPlanning = async (req, res) => {
           message: `Order item ${orderItemId} not found for this order at row ${row_index}`,
         });
       }
-      savedItems.push(await savePlanningForItem({ item, body: row, user: req.user }));
+      savedItems.push(
+        await savePlanningForItem({ item, body: row, user: req.user }),
+      );
     }
 
-    const orderStatus = await updateOrderPlanningStatus({ orderId, user: req.user });
+    const orderStatus = await updateOrderPlanningStatus({
+      orderId,
+      user: req.user,
+    });
 
     return successResponse(res, {
       code: 1002,
       httpStatus: 200,
-      data: { production_note_id: orderId, production_note_status: orderStatus, items: savedItems },
+      data: {
+        production_note_id: orderId,
+        production_note_status: orderStatus,
+        items: savedItems,
+      },
       message: "Order planning saved successfully",
     });
   } catch (error) {
@@ -561,7 +681,11 @@ export const changeStatus = async (req, res) => {
   try {
     const { action = "", ids = [] } = req.body || {};
 
-    if (String(action || "").trim().toLowerCase() !== "delete") {
+    if (
+      String(action || "")
+        .trim()
+        .toLowerCase() !== "delete"
+    ) {
       return failureResponse(res, {
         code: 2000,
         httpStatus: 400,

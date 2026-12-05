@@ -37,36 +37,33 @@
 {{#if hasSupportRows}}
 
   {{#each supportRows}}
-  <tr>
-    <td class="ticket-cell">{{srNo}}</td>
-    <td class="ticket-cell">{{ticket_no}}</td>
-    <td class="ticket-cell">{{created_date}}</td>
-    <td class="ticket-cell">{{due_date}}</td>
-    <td class="ticket-cell">{{query_type}}</td>
+    <tr>
+      <td class="ticket-cell">{{srNo}}</td>
+      <td class="ticket-cell">{{ticket_no}}</td>
+      <td class="ticket-cell">{{created_date}}</td>
+      <td class="ticket-cell">{{due_date}}</td>
+      <td class="ticket-cell">{{query_type}}</td>
 
-    <td class="ticket-cell {{statusClass}}">
-      {{ticket_status}}
-    </td>
+      <td class="ticket-cell {{statusClass}}">
+        {{ticket_status}}
+      </td>
 
-    <td class="ticket-cell">
-      {{ticket_priority}}
-    </td>
+      <td class="ticket-cell">
+        {{ticket_priority}}
+      </td>
 
-    <td class="ticket-cell" colspan="3">
-      {{assignee}}
-    </td>
-  </tr>
+      <td class="ticket-cell" colspan="3">
+        {{assignee}}
+      </td>
+    </tr>
   {{/each}}
 
 {{else}}
 
-<tr>
-  <td
-    class="empty-ticket-cell"
-    colspan="{{spreadsheetColumnCount}}"
-  >
-    No support calls found for this AMC period.
-  </td>
-</tr>
+  <tr>
+    <td class="empty-ticket-cell" colspan="{{spreadsheetColumnCount}}">
+      No support calls found for this AMC period.
+    </td>
+  </tr>
 
 {{/if}}

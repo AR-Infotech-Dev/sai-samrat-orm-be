@@ -1,5 +1,5 @@
 {
-  "name": "webtrix-node-setup",
+  "name": "flowups-node-setup",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -17,7 +17,9 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "routes": "node src/scripts/printRoutes.js"
+    "routes": "node src/scripts/printRoutes.js",
+    "generate:module": "node scripts/module-generator/index.mjs",
+    "test:module-generator": "node --test scripts/module-generator/generator.test.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -36,5 +38,8 @@
     "puppeteer": "^25.14.0",
     "socket.io": "^4.8.3",
     "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1"
   }
 }

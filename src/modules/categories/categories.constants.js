@@ -5,4 +5,3 @@ export const CATEGORY_SEARCH_COLUMNS = [
   "t.slug",
   "t.description",
 ];
-

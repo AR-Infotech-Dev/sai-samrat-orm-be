@@ -57,7 +57,12 @@ const custom_columns = {
 };
 
 export const allowedConfirmationStatuses = ["waiting", "hold"];
-export const allowedConfirmationActions = ["confirm", "hold", "send_back", "send-back"];
+export const allowedConfirmationActions = [
+  "confirm",
+  "hold",
+  "send_back",
+  "send-back",
+];
 
 const getPaginationMeta = ({ total, page, limit, start }) => {
   const totalPages = Math.ceil(total / limit);
@@ -73,7 +78,10 @@ const getPaginationMeta = ({ total, page, limit, start }) => {
 };
 
 const getActionConfig = (action = "") => {
-  const normalizedAction = String(action || "").trim().toLowerCase().replace(/-/g, "_");
+  const normalizedAction = String(action || "")
+    .trim()
+    .toLowerCase()
+    .replace(/-/g, "_");
 
   const actionMap = {
     confirm: {
@@ -96,7 +104,11 @@ const getActionConfig = (action = "") => {
   return actionMap[normalizedAction] || null;
 };
 
-const buildActionRemarks = ({ currentRemarks = "", nextStatus, remarks = "" }) => {
+const buildActionRemarks = ({
+  currentRemarks = "",
+  nextStatus,
+  remarks = "",
+}) => {
   const note = String(remarks || "").trim();
   if (!note) return currentRemarks || "";
   return `${currentRemarks || ""}\n[${String(nextStatus).toUpperCase()} ${toMysqlDateTime()}] ${note}`.trim();
@@ -109,7 +121,7 @@ const getOrderItems = async (orderId) => {
      LEFT JOIN ${DB_PREFIX}products p ON oi.product_id = p.product_id
      WHERE oi.production_note_id = ? AND oi.status <> 'delete'
      ORDER BY oi.production_note_item_id ASC`,
-    [orderId]
+    [orderId],
   );
 };
 
@@ -132,13 +144,17 @@ const formatNumber = (value, minimumFractionDigits = 0) =>
   }).format(toNumber(value));
 
 const getCurrencySymbol = (currency = "INR") => {
-  const normalized = String(currency || "INR").trim().toUpperCase();
+  const normalized = String(currency || "INR")
+    .trim()
+    .toUpperCase();
   const map = { INR: "₹", USD: "$", EUR: "€", GBP: "£", JPY: "¥" };
   return map[normalized] || normalized;
 };
 
 const valueOrDash = (...values) => {
-  const value = values.find((item) => item !== undefined && item !== null && String(item).trim() !== "");
+  const value = values.find(
+    (item) => item !== undefined && item !== null && String(item).trim() !== "",
+  );
   return value === undefined ? "-" : String(value).trim();
 };
 
@@ -150,7 +166,10 @@ const buildAmountWords = (amount, currency = "INR") => {
 
 const getCompanyDetails = async (companyId) => {
   if (!companyId) return null;
-  const rows = await query(`SELECT * FROM ${DB_PREFIX}company_master WHERE company_id = ? LIMIT 1`, [companyId]);
+  const rows = await query(
+    `SELECT * FROM ${DB_PREFIX}company_master WHERE company_id = ? LIMIT 1`,
+    [companyId],
+  );
   return rows?.[0] || null;
 };
 
@@ -159,7 +178,11 @@ const buildExporter = (company = null) => ({
   tagline: valueOrDash(company?.tagline, company?.company_description),
   address: valueOrDash(company?.company_address, company?.address),
   email: valueOrDash(company?.company_email, company?.email),
-  phone: valueOrDash(company?.company_mobile, company?.mobile_no, company?.phone),
+  phone: valueOrDash(
+    company?.company_mobile,
+    company?.mobile_no,
+    company?.phone,
+  ),
   iec_code: valueOrDash(company?.iec_code),
   pan: valueOrDash(company?.pan),
   gst: valueOrDash(company?.gst_no, company?.gst_number),
@@ -178,7 +201,7 @@ const getProformaInvoiceData = async (orderId) => {
      LEFT JOIN ${DB_PREFIX}customer cu ON o.customer_id = cu.customer_id
      WHERE o.production_note_id = ? AND o.status <> 'delete'
      LIMIT 1`,
-    [orderId]
+    [orderId],
   );
 
   if (!orders.length) return null;
@@ -187,10 +210,23 @@ const getProformaInvoiceData = async (orderId) => {
   const items = await getOrderItems(orderId);
   const company = await getCompanyDetails(order.company_id);
   const currency = order.currency || "INR";
-  const totalQty = items.reduce((total, item) => total + toNumber(item.production_note_qty), 0);
-  const totalWeight = items.reduce((total, item) => total + (toNumber(item.production_note_qty) * toNumber(item.weight)), 0);
-  const invoiceTotal = items.reduce((total, item) => total + toNumber(item.line_value), 0);
-  const customerName = valueOrDash(order.customer_company_name, order.customer_name);
+  const totalQty = items.reduce(
+    (total, item) => total + toNumber(item.production_note_qty),
+    0,
+  );
+  const totalWeight = items.reduce(
+    (total, item) =>
+      total + toNumber(item.production_note_qty) * toNumber(item.weight),
+    0,
+  );
+  const invoiceTotal = items.reduce(
+    (total, item) => total + toNumber(item.line_value),
+    0,
+  );
+  const customerName = valueOrDash(
+    order.customer_company_name,
+    order.customer_name,
+  );
   const customerAddress = valueOrDash(order.customer_address);
 
   return {
@@ -205,7 +241,8 @@ const getProformaInvoiceData = async (orderId) => {
     terms: {
       payment: "30% Advance along with PI & Balance against proof of BL",
       delivery: "Within 30 Days from the date of Advance along with PO",
-      delivery_terms: "FOB Nhava Sheva (Freight Cost at Actual at the time of Supply)",
+      delivery_terms:
+        "FOB Nhava Sheva (Freight Cost at Actual at the time of Supply)",
       packing: "-",
       validity: "7 Days from the date of Generation of this PI",
       other_term: "-",
@@ -271,7 +308,6 @@ const getProformaInvoiceData = async (orderId) => {
 };
 
 const updateOrderStatus = async ({ req, res, action, ids, remarks }) => {
-
   const actionConfig = getActionConfig(action);
 
   if (!actionConfig) {
@@ -282,7 +318,12 @@ const updateOrderStatus = async ({ req, res, action, ids, remarks }) => {
     });
   }
 
-  const orderIds = Array.isArray(ids) && ids.length ? ids : req.params?.id ? [req.params.id] : [];
+  const orderIds =
+    Array.isArray(ids) && ids.length
+      ? ids
+      : req.params?.id
+        ? [req.params.id]
+        : [];
   if (!orderIds.length) {
     return failureResponse(res, {
       code: 2001,
@@ -300,12 +341,19 @@ const updateOrderStatus = async ({ req, res, action, ids, remarks }) => {
   }
 
   const where = { production_note_id: orderIds[0] };
-  const existingOrders = await CommonModel.getMasterDetails(MODULE_TABLE, "production_note_id, production_note_status, remarks", where);
+  const existingOrders = await CommonModel.getMasterDetails(
+    MODULE_TABLE,
+    "production_note_id, production_note_status, remarks",
+    where,
+  );
   if (!existingOrders.length) {
     return failureResponse(res, { code: 2004, httpStatus: 404 });
   }
 
-  const invalidOrder = existingOrders.find((order) => !allowedConfirmationStatuses.includes(order.production_note_status));
+  const invalidOrder = existingOrders.find(
+    (order) =>
+      !allowedConfirmationStatuses.includes(order.production_note_status),
+  );
   if (invalidOrder) {
     return failureResponse(res, {
       code: 2001,
@@ -331,20 +379,35 @@ const updateOrderStatus = async ({ req, res, action, ids, remarks }) => {
     //   updateWhere.company_id = req.user.company_id;
     // }
 
-    await CommonModel.updateMasterDetails({ table: MODULE_TABLE, data, where: updateWhere });
+    await CommonModel.updateMasterDetails({
+      table: MODULE_TABLE,
+      data,
+      where: updateWhere,
+    });
   }
 
   return successResponse(res, {
     code: 1002,
     httpStatus: 200,
-    data: { ids: existingOrders.map((order) => order.production_note_id), production_note_status: actionConfig.nextStatus },
+    data: {
+      ids: existingOrders.map((order) => order.production_note_id),
+      production_note_status: actionConfig.nextStatus,
+    },
     message: actionConfig.message,
   });
 };
 
 export const list = async (req, res) => {
   try {
-    const { page = 1, searchText = "", getAll = "N", orderBy = "created_date", order = "DESC", filters = [], status = "waiting" } = req.body || {};
+    const {
+      page = 1,
+      searchText = "",
+      getAll = "N",
+      orderBy = "created_date",
+      order = "DESC",
+      filters = [],
+      status = "waiting",
+    } = req.body || {};
     const limit = env.perPage;
     const currentPage = Number(page) || 1;
     const start = (currentPage - 1) * limit;
@@ -372,14 +435,26 @@ export const list = async (req, res) => {
     where.push("t.production_note_status IN ('waiting','hold')");
 
     other.freeTextSearch = searchText;
-    other.searchColumns = ["t.production_note_no","t.production_code", "t.brand", "cu.name", "cu.mobile_no"];
+    other.searchColumns = [
+      "t.production_note_no",
+      "t.production_code",
+      "t.brand",
+      "cu.name",
+      "cu.mobile_no",
+    ];
 
     // if (!isSuperAdmin(req.user) && req.user.company_id) {
     //   where.push("t.company_id = ?");
     //   values.push(req.user.company_id);
     // }
 
-    const total = await CommonModel.getCountsByParameter({ table: MODULE_TABLE, where, values, join, other, });
+    const total = await CommonModel.getCountsByParameter({
+      table: MODULE_TABLE,
+      where,
+      values,
+      join,
+      other,
+    });
 
     const orderList = await CommonModel.GetMasterListDetails({
       select,
@@ -397,7 +472,12 @@ export const list = async (req, res) => {
       httpStatus: 200,
       data: {
         data: orderList,
-        pagination: getPaginationMeta({ total, page: currentPage, limit, start }),
+        pagination: getPaginationMeta({
+          total,
+          page: currentPage,
+          limit,
+          start,
+        }),
       },
     });
   } catch (error) {
@@ -426,21 +506,20 @@ export const getDetails = async (req, res) => {
     //   return failureResponse(res, { code: 2004, httpStatus: 404 });
     // }
     const orderDetails = await CommonModel.GetMasterListDetails({
-      select: "t.*, cu.name as customer_name, cu.email, cu.email as customer_email, cu.mobile_no as customer_mobile, cu.address as customer_address",
+      select:
+        "t.*, cu.name as customer_name, cu.email, cu.email as customer_email, cu.mobile_no as customer_mobile, cu.address as customer_address",
       table: MODULE_TABLE,
-      where: [
-        `production_note_id = ${production_note_id}`
-      ],
+      where: [`production_note_id = ${production_note_id}`],
       values: [],
       limit: 1,
       join: [
         {
-          type: 'LEFT JOIN',
-          table: 'customer',
-          alias: 'cu',
-          key1: 'customer_id',
-          key2: 'customer_id',
-          column: 'name'
+          type: "LEFT JOIN",
+          table: "customer",
+          alias: "cu",
+          key1: "customer_id",
+          key2: "customer_id",
+          column: "name",
         },
         // {
         //   type: 'LEFT JOIN',
@@ -466,7 +545,7 @@ export const getDetails = async (req, res) => {
         //   key2: 'company_id',
         //   column: 'company_name'
         // },
-    
+
         // {
         //   type: 'LEFT JOIN',
         //   table: 'admin',
@@ -557,6 +636,27 @@ export const proformaInvoicePreview = async (req, res) => {
 };
 
 export const details = getDetails;
-export const confirm = (req, res) => updateOrderStatus({ req, res, action: "confirm", ids: [req.params.id], remarks: req.body?.remarks });
-export const hold = (req, res) => updateOrderStatus({ req, res, action: "hold", ids: [req.params.id], remarks: req.body?.remarks });
-export const sendBack = (req, res) => updateOrderStatus({ req, res, action: "send_back", ids: [req.params.id], remarks: req.body?.remarks });
+export const confirm = (req, res) =>
+  updateOrderStatus({
+    req,
+    res,
+    action: "confirm",
+    ids: [req.params.id],
+    remarks: req.body?.remarks,
+  });
+export const hold = (req, res) =>
+  updateOrderStatus({
+    req,
+    res,
+    action: "hold",
+    ids: [req.params.id],
+    remarks: req.body?.remarks,
+  });
+export const sendBack = (req, res) =>
+  updateOrderStatus({
+    req,
+    res,
+    action: "send_back",
+    ids: [req.params.id],
+    remarks: req.body?.remarks,
+  });

@@ -6,7 +6,9 @@ const getClientKey = (req, keyPrefix) => {
   const forwardedFor = req.headers["x-forwarded-for"];
   const ip = Array.isArray(forwardedFor)
     ? forwardedFor[0]
-    : String(forwardedFor || req.ip || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
+    : String(forwardedFor || req.ip || req.socket?.remoteAddress || "unknown")
+        .split(",")[0]
+        .trim();
 
   const username = req.body?.username || req.body?.email || "";
   return `${keyPrefix}:${ip}:${String(username).toLowerCase()}`;

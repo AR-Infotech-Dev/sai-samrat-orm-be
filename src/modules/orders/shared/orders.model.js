@@ -29,7 +29,6 @@
 
 // // export const listTickets = ({ select, where, values, join, other, limit, start }) => CommonModel.GetMasterListDetails({ select, table: MODULE_TABLE, where, values, limit, start, join, other });
 
-
 // // export const getTicketVisibilityRows = async (ticketIds = [], userId = 0) => {
 // //   const ids = ticketIds.map((id) => Number(id || 0)).filter(Boolean);
 // //   const safeUserId = Number(userId || 0);
@@ -105,5 +104,3 @@
 
 //   return rows?.[0]?.ticket_no || null;
 // };
-
-

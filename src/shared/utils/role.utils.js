@@ -1,4 +1,8 @@
-export const SUPER_ADMIN_ROLE_SLUGS = new Set(["super_admin", "superadmin", "administrator"]);
+export const SUPER_ADMIN_ROLE_SLUGS = new Set([
+  "super_admin",
+  "superadmin",
+  "administrator",
+]);
 export const ADMIN_ROLE_SLUGS = new Set(["admin"]);
 export const VIEW_ALL_ROLE_SLUGS = new Set(["admin", "super_admin"]);
 
@@ -9,10 +13,14 @@ export const getRoleSlug = (userOrRole = "") => {
   return String(userOrRole || "").toLowerCase();
 };
 
-export const isSuperAdminRole = (userOrRole = "") => SUPER_ADMIN_ROLE_SLUGS.has(getRoleSlug(userOrRole));
+export const isSuperAdminRole = (userOrRole = "") =>
+  SUPER_ADMIN_ROLE_SLUGS.has(getRoleSlug(userOrRole));
 
-export const isAdminRole = (userOrRole = "") => ADMIN_ROLE_SLUGS.has(getRoleSlug(userOrRole));
+export const isAdminRole = (userOrRole = "") =>
+  ADMIN_ROLE_SLUGS.has(getRoleSlug(userOrRole));
 
-export const canViewAllByRole = (userOrRole = "") => VIEW_ALL_ROLE_SLUGS.has(getRoleSlug(userOrRole));
+export const canViewAllByRole = (userOrRole = "") =>
+  VIEW_ALL_ROLE_SLUGS.has(getRoleSlug(userOrRole));
 
-export const getUserCompanyId = (user = {}) => user?.company_id || user?.default_company || null;
+export const getUserCompanyId = (user = {}) =>
+  user?.company_id || user?.default_company || null;

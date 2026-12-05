@@ -6,14 +6,14 @@ export const httpStatusCodes = {
   201: "CREATED",
   204: "NO_CONTENT",
   400: "BAD_REQUEST",
-  401: "UNAUTHORIZED",  
+  401: "UNAUTHORIZED",
   403: "FORBIDDEN",
   404: "NOT_FOUND",
   405: "METHOD_NOT_ALLOWED",
   409: "CONFLICT",
   422: "UNPROCESSABLE_ENTITY",
   500: "INTERNAL_SERVER_ERROR",
-  503: "SERVICE_UNAVAILABLE"
+  503: "SERVICE_UNAVAILABLE",
 };
 
 // ===============================
@@ -26,7 +26,7 @@ export const successMessages = {
   1003: "Deleted successfully",
   1004: "Fetched successfully",
   1005: "Login successful",
-  1006: "Logout successful"
+  1006: "Logout successful",
 };
 
 // ===============================

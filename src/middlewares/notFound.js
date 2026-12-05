@@ -3,6 +3,6 @@ export function notFoundHandler(req, res) {
     flag: "F",
     statusCode: 404,
     msg: `Route not found: ${req.method} ${req.originalUrl}`,
-    data: []
+    data: [],
   });
 }

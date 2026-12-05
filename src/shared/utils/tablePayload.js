@@ -20,9 +20,12 @@ export const getTableColumns = async (table = "") => {
 export const buildTablePayload = async (table = "", source = {}) => {
   const allowedColumns = await getTableColumns(table);
   const data = {};
-  
+
   for (const column of allowedColumns) {
-    if (Object.prototype.hasOwnProperty.call(source, column) && source[column] !== undefined) {
+    if (
+      Object.prototype.hasOwnProperty.call(source, column) &&
+      source[column] !== undefined
+    ) {
       data[column] = source[column];
     }
   }
@@ -31,8 +34,8 @@ export const buildTablePayload = async (table = "", source = {}) => {
 };
 
 export const pickValue = (value) => {
-    if (value === undefined) {
-        return null;
-    }
-    return value;
+  if (value === undefined) {
+    return null;
+  }
+  return value;
 };

@@ -222,7 +222,13 @@ export const list = async (req, res) => {
     const other1 = {
       orderBy,
       order,
-      searchColumns: ["ad.name", "am.name", "r.roleName", 't.userName', "t.email"],
+      searchColumns: [
+        "ad.name",
+        "am.name",
+        "r.roleName",
+        "t.userName",
+        "t.email",
+      ],
     };
 
     const filterData = prepareFilterData({
@@ -236,7 +242,7 @@ export const list = async (req, res) => {
     const { select, where, values, join, other } = filterData;
     // HIDE SUPER ADMIN FROM LIST
     where.push("r.slug != ?");
-    values.push('super_admin');
+    values.push("super_admin");
 
     const total = await CommonModel.getCountsByParameter({
       table: MODULE_TABLE,
@@ -300,18 +306,28 @@ export const list = async (req, res) => {
 };
 export const listNoAuth = async (req, res) => {
   try {
-    const { searchText = "", getAll = "N", orderBy = "created_date", order = "DESC" } = req.body;
+    const {
+      searchText = "",
+      getAll = "N",
+      orderBy = "created_date",
+      order = "DESC",
+    } = req.body;
     const text = String(searchText).trim();
     const where = [];
     const values = [];
-    const list = 'name, adminID, email, roleID ';
-    const wherec = 'name'
-   
+    const list = "name, adminID, email, roleID ";
+    const wherec = "name";
+
     if (text) {
       where.push(`t.${wherec} LIKE ?`);
       values.push(`%${text}%`);
     }
-    const result = await CommonModel.GetMasterListDetails({ select: list, table: MODULE_TABLE, where, values });
+    const result = await CommonModel.GetMasterListDetails({
+      select: list,
+      table: MODULE_TABLE,
+      where,
+      values,
+    });
 
     return successResponse(res, {
       code: 1004,
@@ -358,7 +374,7 @@ export const getAdminDetails = async (req, res) => {
       const duplicateCheck = await validateAdminDetails(
         data.email,
         data.userName,
-        adminID
+        adminID,
       );
 
       if (duplicateCheck) {
@@ -384,12 +400,16 @@ export const getAdminDetails = async (req, res) => {
           data,
         });
 
-        const template = await renderTemplate("userAccountCredentials", "email", {
-          name: data.name,
-          userName: data.userName,
-          password: plainPassword,
-          appName: env.appName,
-        });
+        const template = await renderTemplate(
+          "userAccountCredentials",
+          "email",
+          {
+            name: data.name,
+            userName: data.userName,
+            password: plainPassword,
+            appName: env.appName,
+          },
+        );
         const { success, error } = await sendEmail({
           to: data.email,
           subject: "User Login Credentials",
@@ -427,7 +447,7 @@ export const getAdminDetails = async (req, res) => {
         } else {
           delete data.password;
         }
-        
+
         if (data.userName) {
           delete data.password;
         }
@@ -459,11 +479,9 @@ export const getAdminDetails = async (req, res) => {
           });
         }
 
-        const details = await CommonModel.getMasterDetails(
-          MODULE_TABLE,
-          "*",
-          { adminID }
-        );
+        const details = await CommonModel.getMasterDetails(MODULE_TABLE, "*", {
+          adminID,
+        });
 
         if (!details.length) {
           return failureResponse(res, {
@@ -517,11 +535,7 @@ export const changeStatus = async (req, res) => {
         });
 
       case "changestatus":
-        await CommonModel.changeMasterStatus(
-          MODULE_TABLE,
-          status,
-          ids
-        );
+        await CommonModel.changeMasterStatus(MODULE_TABLE, status, ids);
 
         return successResponse(res, {
           code: 1002,
@@ -558,7 +572,12 @@ export const updateLocation = async (req, res) => {
       });
     }
 
-    if (latitude === undefined || longitude === undefined || latitude === "" || longitude === "") {
+    if (
+      latitude === undefined ||
+      longitude === undefined ||
+      latitude === "" ||
+      longitude === ""
+    ) {
       return failureResponse(res, {
         code: 2001,
         httpStatus: 400,
@@ -566,13 +585,15 @@ export const updateLocation = async (req, res) => {
       });
     }
 
-    const data = sanitizeSqlPayload(await buildTablePayload(MODULE_TABLE, {
-      latitude,
-      longitude,
-      alive_data: req.body?.alive_data,
-      modified_by: adminID,
-      modified_date: toMysqlDateTime(),
-    }));
+    const data = sanitizeSqlPayload(
+      await buildTablePayload(MODULE_TABLE, {
+        latitude,
+        longitude,
+        alive_data: req.body?.alive_data,
+        modified_by: adminID,
+        modified_date: toMysqlDateTime(),
+      }),
+    );
 
     if (!Object.keys(data).length) {
       return failureResponse(res, {
@@ -609,7 +630,7 @@ export const updateLocation = async (req, res) => {
       message: error.message,
     });
   }
-}
+};
 
 export const saveSignInLocation = async (req, res) => {
   try {
@@ -632,7 +653,7 @@ export const saveSignInLocation = async (req, res) => {
       message: error.message,
     });
   }
-}
+};
 
 export const saveSignOutLocation = async (req, res) => {
   try {
@@ -655,7 +676,7 @@ export const saveSignOutLocation = async (req, res) => {
       message: error.message,
     });
   }
-}
+};
 
 export const updateStatus = async (req, res) => {
   try {
@@ -678,11 +699,13 @@ export const updateStatus = async (req, res) => {
       });
     }
 
-    const data = sanitizeSqlPayload(await buildTablePayload(MODULE_TABLE, {
-      status,
-      modified_by: adminID,
-      modified_date: toMysqlDateTime(),
-    }));
+    const data = sanitizeSqlPayload(
+      await buildTablePayload(MODULE_TABLE, {
+        status,
+        modified_by: adminID,
+        modified_date: toMysqlDateTime(),
+      }),
+    );
 
     const result = await CommonModel.updateMasterDetails({
       table: MODULE_TABLE,
@@ -711,14 +734,25 @@ export const updateStatus = async (req, res) => {
       message: error.message,
     });
   }
-}
+};
 
 export const getMarkers = async (req, res) => {
   try {
-    const { employee_id, user_id, adminID, from_date, showVisits, to_date } = req.body;
+    const { employee_id, user_id, adminID, from_date, showVisits, to_date } =
+      req.body;
     const selectedEmployeeId = employee_id || user_id || adminID;
-    const shouldShowVisits = showVisits === true || showVisits === "true" || showVisits === "y" || showVisits === 1 || showVisits === "1";
-    const where = ["a.latitude IS NOT NULL", "a.longitude IS NOT NULL", "a.latitude != ''", "a.longitude != ''",];
+    const shouldShowVisits =
+      showVisits === true ||
+      showVisits === "true" ||
+      showVisits === "y" ||
+      showVisits === 1 ||
+      showVisits === "1";
+    const where = [
+      "a.latitude IS NOT NULL",
+      "a.longitude IS NOT NULL",
+      "a.latitude != ''",
+      "a.longitude != ''",
+    ];
     const values = [];
     const visitWhere = [
       // "v.status = 'active'",
@@ -733,20 +767,30 @@ export const getMarkers = async (req, res) => {
     }
 
     if (from_date) {
-      visitWhere.push("DATE(COALESCE(v.visited_at, v.visit_scheduled_at)) >= ?");
+      visitWhere.push(
+        "DATE(COALESCE(v.visited_at, v.visit_scheduled_at)) >= ?",
+      );
       visitValues.push(from_date);
     }
 
     if (to_date) {
-      visitWhere.push("DATE(COALESCE(v.visited_at, v.visit_scheduled_at)) <= ?");
+      visitWhere.push(
+        "DATE(COALESCE(v.visited_at, v.visit_scheduled_at)) <= ?",
+      );
       visitValues.push(to_date);
     }
 
-    const data = await query(` SELECT a.adminID, a.latitude, a.longitude, a.name, a.alive_data, a.status FROM ${DB_PREFIX}${MODULE_TABLE} a WHERE ${where.join(" AND ")} ORDER BY a.name ASC `, values);
+    const data = await query(
+      ` SELECT a.adminID, a.latitude, a.longitude, a.name, a.alive_data, a.status FROM ${DB_PREFIX}${MODULE_TABLE} a WHERE ${where.join(" AND ")} ORDER BY a.name ASC `,
+      values,
+    );
     let visits = [];
 
     if (shouldShowVisits) {
-      visits = await query(` SELECT v.visit_id, v.ticket_id, v.employee_id, v.latitude, v.longitude, v.visit_scheduled_at, v.visited_at, v.visit_details, v.visit_status, a.name AS employee_name, t.ticket_no FROM ${DB_PREFIX}ticket_visits v INNER JOIN ${DB_PREFIX}${MODULE_TABLE} a ON v.employee_id = a.adminID LEFT JOIN ${DB_PREFIX}tickets t ON v.ticket_id = t.ticket_id WHERE ${visitWhere.join(" AND ")} AND v.latitude IS NOT NULL AND v.longitude IS NOT NULL AND v.latitude != '' AND v.longitude != '' ORDER BY COALESCE(v.visited_at) DESC, v.visit_id DESC `, visitValues);
+      visits = await query(
+        ` SELECT v.visit_id, v.ticket_id, v.employee_id, v.latitude, v.longitude, v.visit_scheduled_at, v.visited_at, v.visit_details, v.visit_status, a.name AS employee_name, t.ticket_no FROM ${DB_PREFIX}ticket_visits v INNER JOIN ${DB_PREFIX}${MODULE_TABLE} a ON v.employee_id = a.adminID LEFT JOIN ${DB_PREFIX}tickets t ON v.ticket_id = t.ticket_id WHERE ${visitWhere.join(" AND ")} AND v.latitude IS NOT NULL AND v.longitude IS NOT NULL AND v.latitude != '' AND v.longitude != '' ORDER BY COALESCE(v.visited_at) DESC, v.visit_id DESC `,
+        visitValues,
+      );
     }
 
     return successResponse(res, {
@@ -765,7 +809,7 @@ export const getMarkers = async (req, res) => {
       message: error.message,
     });
   }
-}
+};
 
 export const getProfile = async (req, res) => {
   try {
@@ -878,7 +922,7 @@ export const updateProfile = async (req, res) => {
     const duplicateCheck = await validateAdminDetails(
       result.value.email,
       result.value.userName,
-      adminID
+      adminID,
     );
 
     if (duplicateCheck) {
@@ -895,11 +939,9 @@ export const updateProfile = async (req, res) => {
       where: { adminID },
     });
 
-    const updatedRows = await CommonModel.getMasterDetails(
-      MODULE_TABLE,
-      "*",
-      { adminID }
-    );
+    const updatedRows = await CommonModel.getMasterDetails(MODULE_TABLE, "*", {
+      adminID,
+    });
 
     return successResponse(res, {
       code: 1002,
@@ -921,7 +963,14 @@ export const updateProfile = async (req, res) => {
 export const changeProfilePassword = async (req, res) => {
   try {
     const adminID = req.user?.adminID;
-    const { current_password, currentPassword, new_password, newPassword, confirm_password, confirmPassword } = req.body;
+    const {
+      current_password,
+      currentPassword,
+      new_password,
+      newPassword,
+      confirm_password,
+      confirmPassword,
+    } = req.body;
     const current = current_password ?? currentPassword;
     const next = new_password ?? newPassword;
     const confirm = confirm_password ?? confirmPassword;
@@ -938,7 +987,8 @@ export const changeProfilePassword = async (req, res) => {
       return failureResponse(res, {
         code: 2001,
         httpStatus: 400,
-        message: "Current password, new password and confirm password are required",
+        message:
+          "Current password, new password and confirm password are required",
       });
     }
 
@@ -961,7 +1011,7 @@ export const changeProfilePassword = async (req, res) => {
     const rows = await CommonModel.getMasterDetails(
       MODULE_TABLE,
       "adminID, password",
-      { adminID }
+      { adminID },
     );
     const user = rows[0];
 
@@ -1012,17 +1062,11 @@ export const changeProfilePassword = async (req, res) => {
 // ======================================================
 // UNIQUE CHECK
 // ======================================================
-const validateAdminDetails = async (
-  email,
-  userName,
-  adminID = null
-) => {
+const validateAdminDetails = async (email, userName, adminID = null) => {
   if (email) {
-    const emailExist = await CommonModel.getMasterDetails(
-      MODULE_TABLE,
-      "*",
-      { email }
-    );
+    const emailExist = await CommonModel.getMasterDetails(MODULE_TABLE, "*", {
+      email,
+    });
 
     if (
       emailExist.length &&
@@ -1037,16 +1081,11 @@ const validateAdminDetails = async (
   }
 
   if (userName) {
-    const userExist = await CommonModel.getMasterDetails(
-      MODULE_TABLE,
-      "*",
-      { userName }
-    );
+    const userExist = await CommonModel.getMasterDetails(MODULE_TABLE, "*", {
+      userName,
+    });
 
-    if (
-      userExist.length &&
-      Number(userExist[0].adminID) !== Number(adminID)
-    ) {
+    if (userExist.length && Number(userExist[0].adminID) !== Number(adminID)) {
       return {
         code: 2003,
         httpStatus: 409,
