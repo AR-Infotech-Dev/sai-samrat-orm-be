@@ -138,7 +138,6 @@ export const sendEmailToClient = async (taskId, subject = "", message = "", redi
     dueDate: details.due_date || "-",
     assignedTo: details.assignedTo || "-",
     message: message || "Your task has been updated successfully.",
-    // category: details.query_type || "-",
     contact_person: details.contact_person || "-",
     contact_no: details.contact_no || "-",
     status: details.task_status || "-",

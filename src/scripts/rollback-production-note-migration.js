@@ -32,9 +32,9 @@ try {
         .map((entry) => `${q(entry.target)} TO ${q(entry.table)}`)
         .join(", "),
   );
-  console.log(
-    "Original table/column names restored. IDs and records preserved.",
-  );
+  // console.log(
+  //   "Original table/column names restored. IDs and records preserved.",
+  // );
   process.exit(0);
 } catch (error) {
   console.error(error.message);

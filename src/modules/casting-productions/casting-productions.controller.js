@@ -346,7 +346,7 @@ export const list = async (req, res) => {
         other
       })
     );
-    console.log(join);
+    // console.log(join);
     const data = await CommonModel.GetMasterListDetails({
       select,
       table: MODULE_TABLE,
@@ -411,7 +411,7 @@ export const getCastingProductionDetails = async (req, res) => {
         where,
         join
       );
-      console.log('details : ', details);
+      // console.log('details : ', details);
 
       if (!details.length || details[0].status === 'delete')
         return failureResponse(res, { code: 2004, httpStatus: 404 });

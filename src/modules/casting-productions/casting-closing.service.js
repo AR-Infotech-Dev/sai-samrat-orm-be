@@ -51,7 +51,7 @@ export async function getClosingContext (id, user) {
     getBatchReadingContext(batch, user, 1),
     getClosingRecords(id)
   ]);
-  console.log('Closing context:', context);
+  // console.log('Closing context:', context);
   return {
     ...context,
     ...records,

@@ -23,7 +23,7 @@ try {
         `ALTER TABLE ${DB_PREFIX}proforma_invoices ADD COLUMN ${name} ${type}`,
       );
   }
-  console.log("PI lifecycle migration complete");
+  // console.log("PI lifecycle migration complete");
   process.exit(0);
 } catch (error) {
   console.error(error.message);

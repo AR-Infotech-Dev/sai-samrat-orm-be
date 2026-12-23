@@ -46,7 +46,7 @@ try {
         `ALTER TABLE ${q(physical(entry.table))} RENAME COLUMN ${q(entry.to)} TO ${q(entry.from)}`,
       );
     await createViews(snapshot, false);
-    console.log("Column names restored; legacy views preserved");
+    // console.log("Column names restored; legacy views preserved");
     process.exit(0);
   }
   const snapshot = [];
@@ -69,7 +69,7 @@ try {
       throw new Error(`Column precheck failed ${entry.table}.${entry.from}`);
   }
   if (!process.argv.includes("--apply")) {
-    console.log("24 column renames checked. Dry run only.");
+    // console.log("24 column renames checked. Dry run only.");
     process.exit(0);
   }
   await fs.writeFile(backupFile, JSON.stringify(snapshot, null, 2), {

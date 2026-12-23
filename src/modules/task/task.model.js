@@ -3,6 +3,7 @@ import * as CommonModel from "#shared/models/common.model.js";
 import { prepareFilterData } from "#shared/utils/filter.builder.js";
 import { MODULE_TABLE } from "./task.constants.js";
 import { customColumns, defaultColumns } from "./task.filter.js";
+import { toMysqlDateTime } from "#shared/utils/dateTime.js";
 
 export const getTaskById = (taskId, join) => CommonModel.getMasterDetails( MODULE_TABLE, "*", { "task_id": taskId }, join );
 
@@ -20,9 +21,9 @@ export const getTaskAssigneeStatusSnapshot = (taskId) => CommonModel.getMasterDe
 
 export const getTaskRecord = (taskId, select = "*") => CommonModel.getSpecificDetails(MODULE_TABLE, select, { task_id: taskId });
 
-export const getAdminName = (adminID) => CommonModel.getSpecificDetails("admin", "name", { adminID });
+export const getAdminName = (adminID) => CommonModel.getSpecificDetails("admin", "name, email", { adminID });
 
-export const getCategoryName = (categoryID) => CommonModel.getSpecificDetails("categories", "categoryName as name", { category_id: categoryID });
+export const getCategoryName = (categoryID) => CommonModel.getSpecificDetails("categories", "categoryName as name, slug", { category_id: categoryID });
 
 export const countTasks = ({ where, values, join, other }) => CommonModel.getCountsByParameter({ table: MODULE_TABLE, where, values, join, other });
 
@@ -30,7 +31,7 @@ export const listTasks = ({ select, where, values, join, other, limit, start }) 
 
 export const getTaskAttachmentById = async (attachmentId) => { return await CommonModel.getMasterDetails( "task_attachments", "*", { attachment_id: attachmentId, status: "active", } ); };
 
-export const deleteTaskAttachment = async (attachmentId) => { return await CommonModel.updateMasterDetails({ table: "task_attachments", data: { status: "inactive", }, where: { attachment_id: attachmentId, }, }); };
+export const deleteTaskAttachment = async (attachmentId, modified_by) => { return await CommonModel.updateMasterDetails({ table: "task_attachments", data: { status: "inactive", modified_by, modified_date: toMysqlDateTime(), }, where: { attachment_id: attachmentId, }, }); };
 
 export const getTaskVisibilityRows = async (taskIds = [], userId = 0) => {
   const ids = taskIds.map((id) => Number(id || 0)).filter(Boolean);
@@ -101,6 +102,15 @@ export const getLastTaskNoByPattern = async ({ prefix, company_id, resetKey, pla
   `;
 
   const rows = await query(sql, values);
-
   return rows?.[0]?.task_no || null;
+};
+
+export const getTasksDueTomorrow = async () => {
+    const sql = ` SELECT * FROM ${DB_PREFIX}tasks WHERE DATE(due_date) = CURDATE() + INTERVAL 1 DAY AND task_status NOT IN ('275', '276') `;
+    return await query(sql);
+};
+
+export const getOverdueTasks = async () => {
+    const sql = ` SELECT * FROM ${DB_PREFIX}tasks WHERE DATE(due_date) < CURDATE() AND task_status NOT IN ('275', '276') `;
+    return await query(sql);
 };

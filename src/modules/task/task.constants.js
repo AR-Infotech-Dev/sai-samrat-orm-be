@@ -13,10 +13,6 @@ export const TASK_SEARCH_COLUMNS = [
   "cat.categoryName",
   "ca.categoryName",
   "ct.categoryName",
-  // "a.name",
-  // "cs.name",
-  // "ad.name",
-  // "am.name",
 ];
 export const DEFAULT_TASK_PREFIX = "TASK";
 export const DEFAULT_TASK_PADDING = 4;

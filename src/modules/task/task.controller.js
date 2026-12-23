@@ -4,7 +4,7 @@ import { validateBody } from "#shared/utils/bodyValidator.js";
 import { toMysqlDateTime } from "#shared/utils/dateTime.js";
 import { prepareFilterData } from "#shared/utils/filter.builder.js";
 import { buildTablePayload } from "#shared/utils/tablePayload.js";
-import { MODULE_TABLE, TASK_SEARCH_COLUMNS, TASK_STATUS_TODO, } from "./task.constants.js";
+import { MODULE_TABLE, TASK_SEARCH_COLUMNS, TASK_STATUS_TODO, TASK_STATUS_CLOSED } from "./task.constants.js";
 import { customColumns, defaultColumns } from "./task.filter.js";
 import {
   changeTaskStatus,
@@ -33,6 +33,7 @@ import * as CommonModel from "#shared/models/common.model.js";
 import fs from "fs";
 import path from "path";
 import { legacyConfig } from "#config/legacy.js";
+import { sendNewTaskEmail, sendTaskCompletedEmail, sendTaskAttachmentEmail, } from "./task.email.js";
 
 const TASK_ATTACHMENT_DIR = path.join(legacyConfig.uploadsDir, "tasks");
 
@@ -155,6 +156,7 @@ export const changeStatus = async (req, res) => {
         return successResponse(res, { code: 1003, httpStatus: 200, data: [] });
       case "deleteattachment": {
         const attachmentId = ids[0];
+        const modified_by = req.user.adminID;
 
         const attachments = await getTaskAttachmentById(attachmentId);
         const attachment = attachments?.[0];
@@ -169,7 +171,6 @@ export const changeStatus = async (req, res) => {
 
         const fileName = path.basename(attachment.file_name);
         const filePath = path.resolve(TASK_ATTACHMENT_DIR, fileName);
-
         const uploadDir = path.resolve(TASK_ATTACHMENT_DIR);
 
         if (!filePath.startsWith(uploadDir + path.sep)) {
@@ -180,7 +181,7 @@ export const changeStatus = async (req, res) => {
           fs.unlinkSync(filePath);
         }
 
-        await deleteTaskAttachment(attachmentId);
+        await deleteTaskAttachment(attachmentId, modified_by);
 
         return successResponse(res, {
           code: 1003,
@@ -257,6 +258,10 @@ const createTaskDetails = async (req, res) => {
       title: "New Task Assigned",
       body: `Task #${data.task_no} has been assigned to you.`,
     });
+
+    if (env.SEND_EMAIL_NOTIFICATION) {
+      await sendNewTaskEmail(data);
+    }
   }
 
   return successResponse(res, {
@@ -367,6 +372,20 @@ export const uploadTaskAttachments = async (req, res) => {
         data: attachmentData,
       });
 
+      setImmediate(async () => {
+        try {
+          await sendTaskAttachmentEmail(
+            task[0],
+            req.user.adminID,
+            file.originalname,
+            absolutePath
+          );
+        } catch (error) {
+          console.error("Task Attachment Email Error:", error);
+        }
+      });
+
+
       uploadedFiles.push({
         file_name: fileName,
         file_path: `/uploads/tasks/${fileName}`,
@@ -375,7 +394,7 @@ export const uploadTaskAttachments = async (req, res) => {
         mime_type: file.mimetype,
       });
     }
-
+    
     return successResponse(res, {
       code: 1002,
       httpStatus: 200,
@@ -414,6 +433,11 @@ export const notifyTaskUpdates = async (task_id, data = {}, oldDetails = {}) => 
         body: `Task #${taskNo} has been assigned to ${assignee?.name || "-"} by ${modifiedBy?.name || "-"}.`,
       });
     }
+    if (env.SEND_EMAIL_NOTIFICATION) {
+      const [taskDetails = {}] = await getTaskById(task_id);
+
+      await sendNewTaskEmail(taskDetails, data.modified_by);
+    }
   }
 
   if (data?.task_status && oldDetails.old_task_status !== data.task_status) {
@@ -424,6 +448,20 @@ export const notifyTaskUpdates = async (task_id, data = {}, oldDetails = {}) => 
         title: "Task Status Changed",
         body: `Task #${taskNo} status has been changed to ${taskStatusCategory?.name || data.task_status} by ${modifiedBy?.name || "-"}.`,
       });
+    }
+
+    if (
+      Number(data.task_status) === Number(TASK_STATUS_CLOSED) &&
+      Number(oldDetails.old_task_status) !== Number(TASK_STATUS_CLOSED)
+    ) {
+      if (env.SEND_EMAIL_NOTIFICATION) {
+        const [taskDetails = {}] = await getTaskById(task_id);
+
+        await sendTaskCompletedEmail(
+          taskDetails,
+          data.modified_by
+        );
+      }
     }
   }
 

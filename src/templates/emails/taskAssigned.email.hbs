@@ -1,0 +1,97 @@
+<div
+  style="font-family:Arial,Helvetica,sans-serif;max-width:650px;margin:auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;color:#333;">
+
+  <div style="background:#f97316;padding:20px;text-align:center;color:#fff">
+    <h2 style="margin:0;"> {{subject}} </h2>
+  </div>
+
+  <div style="padding:30px;">
+
+    <p style="font-size:15px;"> Hello <strong> {{name}} </strong>, </p>
+
+    <p style="font-size:14px;line-height:1.6;color:#555;"> {{message}} </p>
+
+    <div style="background:#fff7ed;border-left:4px solid #f97316;padding:14px;margin:22px 0;border-radius:4px;">
+      <p style="margin:0;font-size:12px;color:#9a3412;"> TASK NUMBER </p>
+      <h3 style="margin:5px 0 0;color:#ea580c;font-size:18px;"> {{task_no}} </h3>
+    </div>
+
+    <h3 style="font-size:16px;color:#333;margin-bottom:12px;"> Task Details </h3>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
+
+      <tr>
+        <td style="padding:12px;border:1px solid #e5e7eb;background:#f9fafb;width:35%;">
+          <strong> Task Title </strong>
+        </td>
+        <td style="padding:12px;border:1px solid #e5e7eb;"> {{title}} </td>
+      </tr>
+
+      <tr>
+        <td style="padding:12px;border:1px solid #e5e7eb;background:#f9fafb;">
+          <strong> Status </strong>
+        </td>
+        <td style="padding:12px;border:1px solid #e5e7eb;"> {{status}} </td>
+      </tr>
+
+      <tr>
+        <td style="padding:12px;border:1px solid #e5e7eb;background:#f9fafb;">
+          <strong> Priority </strong>
+        </td>
+        <td style="padding:12px;border:1px solid #e5e7eb;"> {{priority}} </td>
+      </tr>
+      <tr>
+        <td style="padding:12px;border:1px solid #e5e7eb;background:#f9fafb;">
+          <strong>{{personLabel}}</strong>
+        </td>
+        <td style="padding:12px;border:1px solid #e5e7eb;">
+          {{personName}}
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding:12px;border:1px solid #e5e7eb;background:#f9fafb;">
+          <strong> Start Date </strong>
+        </td>
+        <td style="padding:12px;border:1px solid #e5e7eb;"> {{startDate}} </td>
+      </tr>
+
+      <tr>
+        <td style="padding:12px;border:1px solid #e5e7eb;background:#f9fafb;">
+          <strong> Due Date </strong>
+        </td>
+        <td style="padding:12px;border:1px solid #e5e7eb;"> {{dueDate}} </td>
+      </tr>
+
+    </table>
+
+    {{#if description}}
+    <div style="background:#f9fafb;border:1px solid #e5e7eb;padding:15px;margin-top:20px;border-radius:5px;">
+      <strong style="font-size:14px;"> Task Description </strong>
+      <p style="font-size:13px;line-height:1.6;margin:8px 0 0;color:#555;"> {{description}} </p>
+    </div>
+    {{/if}}
+
+    <div
+      style="background:#fff7ed;border:1px solid #fed7aa;border-left:4px solid #f97316;padding:15px 18px;margin-top:12px;margin-bottom:8px;border-radius:6px;">
+      <p style="font-size:14px;line-height:1.6;margin:0;color:#9a3412;">
+        {{footerMessage}}
+      </p>
+    </div>
+    {{#if redirectUrl}}
+    <div style="text-align:center;margin:25px 0;">
+      <a href="{{redirectUrl}}"
+        style="display:inline-block;background:#f97316;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:5px;font-size:14px;font-weight:bold;">
+        View Task
+      </a>
+    </div>
+    {{/if}}
+    </p>
+    <p>Regards,<br /><strong>Support Team</strong><br /> {{companyName}} </p>
+  </div>
+  <div
+    style="background:#f9fafb;padding:15px;text-align:center;font-size:11px;color:#888;border-top:1px solid #e5e7eb;">
+    This is an automated email. Please do not reply to this email.
+  </div>
+
+</div>

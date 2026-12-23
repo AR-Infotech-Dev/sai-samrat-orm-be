@@ -35,7 +35,7 @@ export async function findInspectionBatches (input, user) {
     where.push('t.machine_id = ?');
     values.push(input.machine_id);
   }
-  console.log('Inspection filters:', filters);
+  // console.log('Inspection filters:', filters);
   // addCompanyScope(where, values, user);
   return CommonModel.GetMasterListDetails({
     table: 'manufacturing_batches',

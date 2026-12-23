@@ -10,9 +10,9 @@ const printSql = (sql, params) => {
       typeof param === 'string' ? `'${param.replace(/'/g, "''")}'` : param;
     fullSql = fullSql.replace('?', formattedParam);
   });
-  console.log('{');
-  console.log('Sql :', fullSql);
-  console.log('}');
+  // console.log('{');
+  // console.log('Sql :', fullSql);
+  // console.log('}');
 };
 export const getLastInsertedID = result => {
   return result?.insertId || 0;

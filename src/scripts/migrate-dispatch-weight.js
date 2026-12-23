@@ -9,7 +9,7 @@ try {
       );
     }
   }
-  console.log("Dispatch weight columns ready; existing records unchanged.");
+  // console.log("Dispatch weight columns ready; existing records unchanged.");
   process.exit(0);
 } catch (error) {
   console.error(error.message);

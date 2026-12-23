@@ -16,8 +16,7 @@ export const history = async (req, res) => {
                 }
             );
         }
-        const select = `t.*, cb.name AS changed_by_name, CASE WHEN t.field_name IN ('task_status', 'task_priority') THEN c_old.categoryName WHEN t.field_name IN ('assignee', 'changed_by') THEN a_old.name ELSE t.old_value END AS old_label, CASE WHEN t.field_name IN ('task_status', 'task_priority') THEN c_new.categoryName WHEN t.field_name IN ('assignee', 'changed_by') THEN a_new.name ELSE t.new_value END AS new_label`;
-        // const select = `t.*, cb.name AS changed_by_name,CASE WHEN t.field_name IN ( 'task_status','task_priority','query_type') THEN c_old.categoryName WHEN t.field_name IN ( 'assignee', 'changed_by' ) THEN a_old.name ELSE t.old_value END  AS old_label, CASE WHEN t.field_name IN ( 'task_status', 'task_priority', 'query_type' ) THEN c_new.categoryName WHEN t.field_name IN ( 'assignee', 'changed_by') THEN a_new.name ELSE t.new_value END AS new_label`;
+        const select = `t.*, cb.name AS changed_by_name, CASE WHEN t.field_name IN ('task_status', 'task_priority') THEN c_old.categoryName WHEN t.field_name IN ('assignee', 'changed_by') THEN a_old.name ELSE t.old_value END AS old_label, CASE WHEN t.field_name IN ('task_status', 'task_priority') THEN c_new.categoryName WHEN t.field_name IN ('assignee', 'changed_by') THEN a_new.name ELSE t.new_value END AS new_label, att.original_name AS attachment_name, att.file_size, att.file_path, att.mime_type, att.status AS attachment_status`;
         const join = [
             {
                 type: "LEFT JOIN",
@@ -53,6 +52,13 @@ export const history = async (req, res) => {
                 alias: "a_new",
                 key1: "new_value",
                 key2: "adminID",
+            },
+            {
+                type: "LEFT JOIN",
+                table: "task_attachments",
+                alias: "att",
+                key1: "attachment_id",
+                key2: "attachment_id",
             },
         ];
 

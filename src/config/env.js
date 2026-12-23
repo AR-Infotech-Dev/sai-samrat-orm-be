@@ -40,4 +40,5 @@ export const env = {
 
   EMAIL_USER: process.env.EMAIL_USER || "ranjitambare7@gmail.com",
   EMAIL_PASS: process.env.EMAIL_PASS || "kxqw bais cktp nvrl",
+  SEND_EMAIL_NOTIFICATION: process.env.SEND_EMAIL_NOTIFICATION || false,
 };

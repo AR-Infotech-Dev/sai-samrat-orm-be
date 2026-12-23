@@ -367,14 +367,14 @@ const originalLog = console.log;
       401,
     );
     scenarios++;
-    console.log = originalLog;
-    console.log(
-      "PASS " +
-        scenarios +
-        " real HTTP scenarios: login, no-company role save/read, same-role users, independent roles, nested sidebar filtering, empty parent visibility, backend authorization, legacy user grant isolation, and inactive-role revocation.",
-    );
+    // console.log = originalLog;
+    // console.log(
+    //   "PASS " +
+    //     scenarios +
+    //     " real HTTP scenarios: login, no-company role save/read, same-role users, independent roles, nested sidebar filtering, empty parent visibility, backend authorization, legacy user grant isolation, and inactive-role revocation.",
+    // );
   } finally {
-    console.log = originalLog;
+    // console.log = originalLog;
     if (server) await new Promise((resolve) => server.close(resolve));
     if (pool) await pool.end();
     if (db) {

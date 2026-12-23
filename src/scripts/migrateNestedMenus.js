@@ -38,7 +38,7 @@ if (
 ) {
   try {
     await migrateNestedMenus();
-    console.log("Nested menu and role permission schema ready.");
+    // console.log("Nested menu and role permission schema ready.");
   } finally {
     await getDbPool().end();
   }

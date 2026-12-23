@@ -33,7 +33,7 @@ export async function getReadings(req, res) {
 export async function addReading(req, res) {
   try {
     const batch = await getAccessibleReadingBatch(req.params.id, req.user);
-    console.log("Batch retrieved:", batch);
+    // console.log("Batch retrieved:", batch);
     const data = await saveBatchReading(batch, req.user, req.body);
     return successResponse(res, {
       code: 1001,

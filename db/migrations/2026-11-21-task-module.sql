@@ -128,4 +128,25 @@ RENAME TO ab_task_notifications;
 
 -- ************************************************************************************
 
+8/12/2026
 
+ALTER TABLE ab_tasks_history
+ADD COLUMN attachment_id BIGINT NULL AFTER task_id;
+
+
+-- ************************************************************************************
+
+14/12/2026
+
+CREATE TABLE ab_task_email_logs (
+    email_log_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    task_id BIGINT NOT NULL,
+    recipient_email VARCHAR(255) NOT NULL,
+    email_type ENUM('due_date_reminder', 'overdue') NOT NULL,
+    due_date DATE NULL,
+    sent_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    status ENUM('sent', 'failed') DEFAULT 'sent'
+);
+
+
+***********************************************************************************************************

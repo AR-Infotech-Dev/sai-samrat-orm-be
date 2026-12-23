@@ -1,0 +1,267 @@
+1. -Attachment Upload – AFTER INSERT
+जेव्हा नवीन Attachment Upload होईल:
+- ab_tasks_history मध्ये Attachment Added ची History Insert होईल.
+- ab_task_notifications मध्ये Notification Insert होईल.
+- Notification Task Creator आणि Task Assignee या दोघांना मिळेल.
+- Upload करणारी व्यक्ती स्वतःला Notification मिळणार नाही.
+========================================================================================================
+
+DROP TRIGGER IF EXISTS `sai_samrat_orm`.`ab_task_attachments_AFTER_INSERT`;
+
+DELIMITER $$
+USE `sai_samrat_orm`$$
+CREATE DEFINER = CURRENT_USER TRIGGER `sai_samrat_orm`.`ab_task_attachments_AFTER_INSERT` AFTER INSERT ON `ab_task_attachments` FOR EACH ROW
+BEGIN
+	DECLARE v_created_by BIGINT DEFAULT NULL;
+    DECLARE v_assignee BIGINT DEFAULT NULL;
+    DECLARE v_task_no VARCHAR(45) DEFAULT '';
+
+    SELECT created_by, assignee, task_no
+    INTO v_created_by, v_assignee, v_task_no
+    FROM ab_tasks
+    WHERE task_id = NEW.task_id
+    LIMIT 1;
+
+    INSERT INTO ab_tasks_history
+    (
+        task_id,
+        attachment_id,
+        action_type,
+        field_name,
+        old_value,
+        new_value,
+        changed_by,
+        created_date,
+        comment
+    )
+    VALUES
+    (
+        NEW.task_id,
+        NEW.attachment_id,
+        'attachment',
+        'attachment',
+        NULL,
+        NEW.original_name,
+        NEW.created_by,
+        NOW(),
+        CONCAT('Attachment added: ', NEW.original_name)
+    );
+
+    IF v_created_by IS NOT NULL
+       AND v_created_by <> NEW.created_by
+    THEN
+
+        INSERT INTO ab_task_notifications
+        (
+            user_id,
+            sender_id,
+            title,
+            message,
+            notification_type,
+            module_name,
+            reference_id,
+            created_date
+        )
+        VALUES
+        (
+            v_created_by,
+            NEW.created_by,
+            'Attachment Added',
+            CONCAT(
+                'Attachment ',
+                NEW.original_name,
+                ' has been added to task #',
+                v_task_no
+            ),
+            'attachment_added',
+            'task',
+            NEW.task_id,
+            NOW()
+        );
+
+    END IF;
+
+    IF v_assignee IS NOT NULL
+       AND v_assignee <> ''
+       AND v_assignee <> NEW.created_by
+       AND v_assignee <> v_created_by
+    THEN
+
+        INSERT INTO ab_task_notifications
+        (
+            user_id,
+            sender_id,
+            title,
+            message,
+            notification_type,
+            module_name,
+            reference_id,
+            created_date
+        )
+        VALUES
+        (
+            v_assignee,
+            NEW.created_by,
+            'Attachment Added',
+            CONCAT(
+                'Attachment ',
+                NEW.original_name,
+                ' has been added to task #',
+                v_task_no
+            ),
+            'attachment_added',
+            'task',
+            NEW.task_id,
+            NOW()
+        );
+
+    END IF;
+END$$
+DELIMITER ;
+
+
+
+*********************************************************************************************************
+
+
+2. - Attachment Remove – AFTER UPDATE
+जेव्हा Attachment चा Status active वरून inactive होईल:
+- ab_tasks_history मध्ये Attachment Removed ची History Insert होईल.
+- ab_task_notifications मध्ये Notification Insert होईल.
+- Notification Task Creator आणि Task Assignee या दोघांना मिळेल.
+- Remove करणारी व्यक्ती स्वतःला Notification मिळणार नाही.
+
+=========================================================================================================
+
+DROP TRIGGER IF EXISTS `sai_samrat_orm`.`ab_task_attachments_AFTER_UPDATE`;
+
+DELIMITER $$
+USE `sai_samrat_orm`$$
+CREATE DEFINER=`root`@`localhost` TRIGGER `ab_task_attachments_AFTER_UPDATE` AFTER UPDATE ON `ab_task_attachments` FOR EACH ROW BEGIN
+	
+    DECLARE v_created_by BIGINT DEFAULT NULL;
+    DECLARE v_assignee BIGINT DEFAULT NULL;
+    DECLARE v_task_no VARCHAR(45) DEFAULT '';
+
+    IF OLD.status = 'active' AND NEW.status = 'inactive' 
+    
+    THEN
+        SELECT created_by, assignee, task_no
+        INTO v_created_by, v_assignee, v_task_no
+        FROM ab_tasks
+        WHERE task_id = NEW.task_id
+        LIMIT 1;
+
+        INSERT INTO ab_tasks_history
+        (
+            task_id, 
+            attachment_id, 
+            action_type, 
+            field_name,
+            old_value, 
+            new_value, 
+            changed_by, 
+            created_date, 
+            comment
+        )
+        VALUES
+        (
+            NEW.task_id, 
+            NEW.attachment_id, 
+            'attachment',
+            'attachment', 
+            NEW.original_name, 
+            NULL,
+            NEW.modified_by, 
+            NOW(),
+            CONCAT('Attachment removed: ', NEW.original_name)
+        );
+
+        IF v_created_by IS NOT NULL
+           AND v_created_by <> NEW.modified_by
+        THEN
+            INSERT INTO ab_task_notifications
+            (
+                user_id, 
+                sender_id, 
+                title, 
+                message,
+                notification_type, 
+                module_name, 
+                reference_id,
+                is_read, 
+                created_date
+            )
+            VALUES
+            (
+                v_created_by, 
+                NEW.modified_by, 
+                'Attachment Removed',
+                CONCAT(
+                    'Attachment ',
+                    NEW.original_name, ' 
+                    has been removed from task #', 
+                    v_task_no
+                ),
+                'attachment_removed', 
+                'task', 
+                NEW.task_id,
+                'n', 
+                NOW()
+            );
+        END IF;
+
+        IF v_assignee IS NOT NULL
+           AND v_assignee <> NEW.modified_by
+           AND v_assignee <> v_created_by
+        THEN
+            INSERT INTO ab_task_notifications
+            (
+                user_id, 
+                sender_id, 
+                title, 
+                message,
+                notification_type, 
+                module_name, 
+                reference_id,
+                is_read, 
+                created_date
+            )
+            VALUES
+            (
+                v_assignee, 
+                NEW.modified_by, 
+                'Attachment Removed',
+                CONCAT(
+                    'Attachment ',
+                    NEW.original_name, ' 
+                    has been removed from task #', 
+                    v_task_no
+                ),
+                'attachment_removed', 
+                'task', 
+                NEW.task_id,
+                'n', 
+                NOW()
+            );
+        END IF;
+
+    END IF;
+END$$
+DELIMITER ;
+
+
+
+
+
+
+
+
+
+No.	Case	Email कोणाला?	कधी पाठवायचा?
+1	New Task	Assignee	नवीन Task assign झाल्यावर
+2	Reassign	New Assignee	Assignee बदलल्यावर
+3	Due Date Reminder	Assignee	Due Date च्या 1 दिवस आधी
+4	Overdue	Assignee + Creator	Due Date संपली आणि Task Open / In Progress असेल तेव्हा
+5	Task Completed	Creator	Assignee ने Task Close केल्यावर
+6	Attachment Added	Assignee + Creator	Task मध्ये नवीन Attachment upload झाल्यावर

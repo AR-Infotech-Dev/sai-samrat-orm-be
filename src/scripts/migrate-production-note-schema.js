@@ -21,7 +21,7 @@ const targetOf = (table) =>
   plan.tables.find((entry) => entry.table === table)?.target || table;
 try {
   if (!process.argv.includes("--apply")) {
-    console.log(JSON.stringify(plan, null, 2));
+    // console.log(JSON.stringify(plan, null, 2));
     process.exit(0);
   }
   if (!tablesOnly)

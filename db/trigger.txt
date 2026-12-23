@@ -1,3 +1,5 @@
+1.
+
 DROP TRIGGER IF EXISTS `sai_samrat_orm`.`ab_tasks_AFTER_INSERT`;
 
 DELIMITER $$
@@ -67,25 +69,20 @@ BEGIN
 END$$
 DELIMITER ;
 
-******************************************************************************
+******************************************************************************************************
 
-DROP TRIGGER IF EXISTS `sai_samrat_orm`.`ab_tasks_AFTER_INSERT`;
+2.   
 
-DELIMITER $$
-USE `sai_samrat_orm`$$
-CREATE DEFINER = CURRENT_USER TRIGGER `sai_samrat_orm`.`ab_tasks_AFTER_INSERT` AFTER INSERT ON `ab_tasks` FOR EACH ROW PRECEDES `ab_tasks_AFTER_INSERT_1`
-$$
-DELIMITER ;
-DROP TRIGGER IF EXISTS `sai_samrat_orm`.`ab_tasks_AFTER_INSERT_1`;
+DELIMITER //
 
-DELIMITER $$
-USE `sai_samrat_orm`$$
-CREATE DEFINER = CURRENT_USER TRIGGER `sai_samrat_orm`.`ab_tasks_AFTER_INSERT_1` AFTER INSERT ON `ab_tasks` FOR EACH ROW
+CREATE DEFINER = CURRENT_USER TRIGGER `sai_samrat_orm`.`ab_tasks_AFTER_INSERT_2` 
+AFTER INSERT ON `ab_tasks` 
+FOR EACH ROW
 BEGIN
-	DECLARE v_created_by VARCHAR(250);
+    DECLARE v_created_by VARCHAR(250) DEFAULT '';
 
     SELECT name
-    INTO v_created_by
+    INTO v_created_by 
     FROM ab_admin
     WHERE adminID = NEW.created_by
     LIMIT 1;
@@ -94,7 +91,6 @@ BEGIN
        AND NEW.assignee <> ''
        AND NEW.assignee <> NEW.created_by
     THEN
-
         INSERT INTO ab_task_notifications (
             user_id,
             sender_id,
@@ -120,10 +116,305 @@ BEGIN
             NEW.task_id,
             NOW()
         );
-
     END IF;
-END$$
+END //
+
 DELIMITER ;
+
+
 
 *************************************************************************************
 
+3.
+
+DELIMITER //
+
+CREATE DEFINER = CURRENT_USER TRIGGER `sai_samrat_orm`.`ab_tasks_AFTER_UPDATE` 
+AFTER UPDATE ON `ab_tasks` 
+FOR EACH ROW
+BEGIN
+
+    IF NOT (OLD.task_status <=> NEW.task_status) THEN
+        INSERT INTO ab_tasks_history (
+            task_id,
+            action_type,
+            field_name,
+            old_value,
+            new_value,
+            comment,
+            changed_by
+        )
+        VALUES (
+            NEW.task_id,
+            'updated',
+            'task_status',
+            OLD.task_status,
+            NEW.task_status,
+            NEW.reason,
+            NEW.modified_by
+        );
+    END IF;
+
+    IF NOT (OLD.assignee <=> NEW.assignee) THEN
+        INSERT INTO ab_tasks_history (
+            task_id,
+            action_type,
+            field_name,
+            old_value,
+            new_value,
+            comment,
+            changed_by
+        )
+        VALUES (
+            NEW.task_id,
+            'reassigned',
+            'assignee',
+            OLD.assignee,
+            NEW.assignee,
+            NEW.reason,
+            NEW.modified_by
+        );
+    END IF;
+
+    IF NOT (OLD.task_priority <=> NEW.task_priority) THEN
+        INSERT INTO ab_tasks_history (
+            task_id,
+            action_type,
+            field_name,
+            old_value,
+            new_value,
+            comment,
+            changed_by
+        )
+        VALUES (
+            NEW.task_id,
+            'updated',
+            'task_priority',
+            OLD.task_priority,
+            NEW.task_priority,
+            'Priority updated', -- Added missing value for comment column
+            NEW.modified_by
+        );
+    END IF;
+
+    IF NOT (OLD.description <=> NEW.description) THEN
+        INSERT INTO ab_tasks_history (
+            task_id,
+            action_type,
+            field_name,
+            old_value,
+            new_value,
+            comment,
+            changed_by
+        )
+        VALUES (
+            NEW.task_id,
+            'updated',
+            'description',
+            OLD.description,
+            NEW.description,
+            'Description updated',
+            NEW.modified_by
+        );
+    END IF;
+END //
+
+DELIMITER ;
+
+
+************************************************************************************************
+
+4.
+
+DELIMITER //
+
+CREATE DEFINER = CURRENT_USER TRIGGER `sai_samrat_orm`.`ab_tasks_AFTER_UPDATE_1` 
+AFTER UPDATE ON `ab_tasks` 
+FOR EACH ROW
+BEGIN
+    DECLARE v_status_name VARCHAR(255) DEFAULT '';
+    DECLARE v_created_by VARCHAR(250) DEFAULT '';
+    DECLARE v_modified_by VARCHAR(250) DEFAULT '';
+    DECLARE v_assignee VARCHAR(250) DEFAULT '';
+
+    SELECT IFNULL(categoryName, '')
+    INTO v_status_name
+    FROM ab_categories
+    WHERE category_id = NEW.task_status
+    LIMIT 1;
+
+    SELECT IFNULL(name, '')
+    INTO v_created_by
+    FROM ab_admin
+    WHERE adminID = NEW.created_by
+    LIMIT 1;
+
+    SELECT IFNULL(name, '')
+    INTO v_modified_by
+    FROM ab_admin
+    WHERE adminID = NEW.modified_by
+    LIMIT 1;
+
+    SELECT IFNULL(name, '')
+    INTO v_assignee
+    FROM ab_admin
+    WHERE adminID = NEW.assignee
+    LIMIT 1;
+
+    IF NEW.assignee IS NOT NULL
+       AND NEW.assignee <> ''
+       AND (OLD.assignee IS NULL OR OLD.assignee <> NEW.assignee)
+       AND NEW.assignee <> NEW.created_by
+    THEN
+        INSERT INTO ab_task_notifications
+        (
+            user_id,
+            title,
+            message,
+            module_name,
+            reference_id,
+            is_read,
+            created_date
+        )
+        VALUES
+        (
+            NEW.assignee,
+            'New Task Assigned',
+            CONCAT(
+                'Task #', NEW.task_no,
+                ' has been assigned to you by ',
+                v_modified_by
+            ),
+            'task',
+            NEW.task_id,
+            'n',
+            NOW()
+        );
+    END IF;
+
+    IF NEW.assignee IS NOT NULL
+       AND NEW.assignee <> ''
+       AND (OLD.assignee IS NULL OR OLD.assignee <> NEW.assignee)
+       AND NEW.assignee <> NEW.created_by
+    THEN
+        INSERT INTO ab_task_notifications
+        (
+            user_id,
+            title,
+            message,
+            module_name,
+            reference_id,
+            is_read,
+            created_date
+        )
+        VALUES
+        (
+            NEW.created_by,
+            'New Task Assigned',
+            CONCAT(
+                'Task #', NEW.task_no,
+                ' has been assigned to ',
+                v_assignee
+            ),
+            'task',
+            NEW.task_id,
+            'n',
+            NOW()
+        );
+    END IF;
+
+    IF NOT (OLD.task_status <=> NEW.task_status) THEN
+
+        IF UPPER(v_status_name) = 'CLOSED' THEN
+            INSERT INTO ab_task_notifications
+            (
+                user_id,
+                title,
+                message,
+                module_name,
+                reference_id,
+                is_read,
+                created_date
+            )
+            VALUES
+            (
+                NEW.created_by,
+                'Task Closed',
+                CONCAT(
+                    'Your task #', NEW.task_no,
+                    ' has been closed by ',
+                    v_modified_by
+                ),
+                'task',
+                NEW.task_id,
+                'n',
+                NOW()
+            );
+        END IF;
+
+        IF UPPER(v_status_name) != 'CLOSED' THEN
+            INSERT INTO ab_task_notifications
+            (
+                user_id,
+                title,
+                message,
+                module_name,
+                reference_id,
+                is_read,
+                created_date
+            )
+            VALUES
+            (
+                NEW.created_by,
+                'Task Status Changed',
+                CONCAT(
+                    'Your task #', NEW.task_no,
+                    ' status has been changed by ',
+                    v_modified_by,
+                    ' to ',
+                    v_status_name,
+                    '.'
+                ),
+                'task',
+                NEW.task_id,
+                'n',
+                NOW()
+            );
+        END IF;
+
+    END IF;
+
+    IF NOT (OLD.due_date <=> NEW.due_date) THEN
+        INSERT INTO ab_task_notifications
+        (
+            user_id,
+            title,
+            message,
+            module_name,
+            reference_id,
+            is_read,
+            created_date
+        )
+        VALUES
+        (
+            NEW.created_by,
+            'Task Due Date Updated',
+            CONCAT(
+                'Due date for task #', NEW.task_no,
+                ' changed to ',
+                DATE_FORMAT(NEW.due_date, '%d %M %Y'),
+                ' by ',
+                v_modified_by
+            ),
+            'task',
+            NEW.task_id,
+            'n',
+            NOW()
+        );
+    END IF;
+END //
+
+DELIMITER ;
+
+
+*********************************************************************************************
